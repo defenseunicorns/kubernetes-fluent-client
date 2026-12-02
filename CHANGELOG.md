@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.12.8](https://github.com/defenseunicorns/kubernetes-fluent-client/compare/v3.12.7...v3.12.8) (2026-12-02)
+
+
+### Chores
+
+* **deps-dev:** bump the development-dependencies group across 1 directory with 8 updates ([#1372](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1372)) ([4165642](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/41656426fe195d67f5198ca55032ca52f936fd29))
+* **deps-dev:** bump the development-dependencies group with 3 updates ([#1375](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1375)) ([97f4d14](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/97f4d1484e1fd4b4630e047eb9ac0c06a9a68921))
+* **deps:** bump cross-spawn to 7.1.2 and ws to 8.23.1 ([#1377](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1377)) ([59a0084](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/59a008408c5cd20a645632903ab49e289b91cfd3))
+* **deps:** bump the actions-minor-patch group across 1 directory with 6 updates ([#1373](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1373)) ([2988eb2](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/2988eb2bd9683c36453a96544ae5124a73486046))
+* **deps:** bump the actions-minor-patch group with 3 updates ([#1376](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1376)) ([c8a2ae1](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/c8a2ae1403d40641654e6fcfe7d1564dba48d413))
+* **deps:** bump undici from 8.12.4 to 8.13.1 in the production-dependencies group ([#1371](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1371)) ([946cc36](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/946cc366cbdee0bc91ac66e26ba29a2af6c7851f))
+
 ## [3.12.7](https://github.com/defenseunicorns/kubernetes-fluent-client/compare/v3.12.6...v3.12.7) (2026-11-19)
 
 
