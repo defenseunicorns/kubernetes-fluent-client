@@ -1,7 +1,8 @@
 # Local TLS test fixture
 
-`e2e/fetch.e2e.test.ts` generates a fresh self-signed certificate and private key
-during setup using OpenSSL 1.1.1 or later on `PATH`. The Ubuntu CI runners provide
+`e2e/fetch.e2e.test.ts` calls `generateTLSFixture` from `generate.ts` during setup
+to generate a fresh self-signed certificate and private key using OpenSSL 1.1.1
+or later on `PATH`. The Ubuntu CI runners provide
 OpenSSL; local runs need a compatible installation as well.
 
 The certificate uses a P-256 key, covers `localhost` and `127.0.0.1`, and is valid
