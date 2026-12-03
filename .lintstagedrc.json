@@ -3,6 +3,7 @@
   "*.yaml": ["prettier --write"],
   "*.ts": ["prettier --write", "eslint --fix"],
   "*.js": ["prettier --write", "eslint --fix"],
+  "exclude": ["e2e/**"],
   "*.json": ["prettier --write"],
-  "exclude": ["e2e/**"]
+  "package.json": ["npmPkgJsonLint --maxWarnings 0"]
 }
