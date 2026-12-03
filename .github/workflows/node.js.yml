@@ -30,6 +30,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Lint package.json
+        run: npm run lint:package
+
       - name: Format check (changed files only)
         run: npm run format:check:changed
 
