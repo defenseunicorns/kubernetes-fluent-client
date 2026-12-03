@@ -1,20 +1,21 @@
-import { readFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:https";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import { fetch } from "kubernetes-fluent-client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Agent } from "undici";
 
 describe("kfc fetch over HTTPS", () => {
-  const cert = readFileSync(new URL("./fixtures/tls/localhost-cert.pem", import.meta.url));
-  const key = readFileSync(new URL("./fixtures/tls/localhost-key.pem", import.meta.url));
-  // Trust the fixture only for these requests; retain certificate verification.
-  const trustedAgent = new Agent({ connect: { ca: cert } });
-  const untrustedAgent = new Agent({ connect: { ca: [] } });
-  const mismatchedAgent = new Agent({ connect: { ca: cert, servername: "mismatch.invalid" } });
+  let trustedAgent: Agent;
+  let untrustedAgent: Agent;
+  let mismatchedAgent: Agent;
 
   // Keep real HTTPS coverage independent of external services and Kubernetes.
-  const server = createServer({ cert, key }, (request, response) => {
+  const server = createServer((request, response) => {
     if (request.url === "/text") {
       response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
       response.end("KFC fetch text fixture\n");
@@ -29,6 +30,13 @@ describe("kfc fetch over HTTPS", () => {
   let baseURL: string;
 
   beforeAll(async () => {
+    const { cert, key } = await generateTLSFixture();
+    server.setSecureContext({ cert, key });
+    // Trust the fixture only for these requests; retain certificate verification.
+    trustedAgent = new Agent({ connect: { ca: cert } });
+    untrustedAgent = new Agent({ connect: { ca: [] } });
+    mismatchedAgent = new Agent({ connect: { ca: cert, servername: "mismatch.invalid" } });
+
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
       server.listen(0, "127.0.0.1", resolve);
@@ -37,10 +45,12 @@ describe("kfc fetch over HTTPS", () => {
   });
 
   afterAll(async () => {
-    await Promise.all([trustedAgent.close(), untrustedAgent.close(), mismatchedAgent.close()]);
-    await new Promise<void>((resolve, reject) => {
-      server.close(error => (error ? reject(error) : resolve()));
-    });
+    await Promise.all([trustedAgent?.close(), untrustedAgent?.close(), mismatchedAgent?.close()]);
+    if (server.listening) {
+      await new Promise<void>((resolve, reject) => {
+        server.close(error => (error ? reject(error) : resolve()));
+      });
+    }
   });
 
   it("returns a text response", async () => {
@@ -87,3 +97,51 @@ describe("kfc fetch over HTTPS", () => {
     expect(response.e).toMatchObject({ cause: { code: "ERR_TLS_CERT_ALTNAME_INVALID" } });
   });
 });
+
+/**
+ * Generate short-lived loopback credentials and remove their temporary files.
+ *
+ * @returns certificate and private key for this test run
+ */
+async function generateTLSFixture(): Promise<{ cert: Buffer; key: Buffer }> {
+  const directory = await mkdtemp(join(tmpdir(), "kfc-fetch-tls-"));
+  const certPath = join(directory, "cert.pem");
+  const keyPath = join(directory, "key.pem");
+  const configPath = join(directory, "openssl.cnf");
+
+  try {
+    // Avoid dependence on machine-specific certificate defaults.
+    await writeFile(configPath, "[req]\ndistinguished_name=dn\n[dn]\n");
+    await promisify(execFile)(
+      "openssl",
+      [
+        "req",
+        "-config",
+        configPath,
+        "-x509",
+        "-newkey",
+        "ec",
+        "-pkeyopt",
+        "ec_paramgen_curve:P-256",
+        "-nodes",
+        "-sha256",
+        "-days",
+        "1",
+        "-subj",
+        "/CN=localhost",
+        "-addext",
+        "subjectAltName=DNS:localhost,IP:127.0.0.1",
+        "-addext",
+        "basicConstraints=critical,CA:FALSE",
+        "-keyout",
+        keyPath,
+        "-out",
+        certPath,
+      ],
+      { timeout: 5000 },
+    );
+    return { cert: await readFile(certPath), key: await readFile(keyPath) };
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
