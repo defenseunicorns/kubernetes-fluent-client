@@ -151,7 +151,7 @@
     "npm-package-json-lint": "11.4.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "vitest": "^4.1.10 || ^5.0.4"
