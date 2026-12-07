@@ -125,7 +125,7 @@
     "node-fetch": "2.7.0",
     "quicktype-core": "26.0.0",
     "tsx": "4.23.15",
-    "undici": "8.13.1",
+    "undici": "8.14.0",
     "yargs": "18.2.0"
   },
   "devDependencies": {
