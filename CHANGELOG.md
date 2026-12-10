@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.12.9](https://github.com/defenseunicorns/kubernetes-fluent-client/compare/v3.12.8...v3.12.9) (2026-12-10)
+
+
+### Chores
+
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 in the vitest group across 1 directory ([#1381](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1381)) ([3196c28](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/3196c285ddbfa8f97799704764595bf98dc12707))
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 in the actions-minor-patch group ([#1384](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1384)) ([3de5aab](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/3de5aabcc5cfd77adbb1b7d3e5232580b86de83e))
+* **deps:** bump undici from 8.13.1 to 8.14.0 in the production-dependencies group ([#1382](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1382)) ([9381831](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/9381831c56e2bd99fa44d539d095335f3b471fe5))
+* enforce package.json conventions with npm-package-json-lint ([#1380](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1380)) ([9c6aaa3](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/9c6aaa33e4290392e8ba960c80064da36646ace3))
+
 ## [3.12.8](https://github.com/defenseunicorns/kubernetes-fluent-client/compare/v3.12.7...v3.12.8) (2026-12-02)
 
 
