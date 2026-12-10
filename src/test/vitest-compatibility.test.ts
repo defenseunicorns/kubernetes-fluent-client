@@ -142,7 +142,7 @@ describe("published Vitest compatibility", () => {
       );
       await run(
         process.execPath,
-        [join(packageRoot, "node_modules/typescript/bin/tsc")],
+        [join(packageRoot, "node_modules/typescript-7/bin/tsc")],
         consumerTimeoutMs,
         consumer,
       );
