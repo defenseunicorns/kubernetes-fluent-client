@@ -71,7 +71,7 @@
   },
   "type": "module",
   "scripts": {
-    "build": "tsc && npm pack",
+    "build": "node node_modules/typescript-7/bin/tsc && npm pack",
     "format:check": "eslint --max-warnings 37 src e2e && prettier . --check",
     "format:check:changed": "bash scripts/format-changed.sh",
     "format:fix": "eslint --fix src e2e && prettier . --write",
@@ -150,7 +150,8 @@
     "lint-staged": "17.6.3",
     "npm-package-json-lint": "11.4.0",
     "prettier": "3.10.1",
-    "typescript": "6.0.3",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-7": "npm:typescript@7.0.2",
     "vitest": "5.1.2"
   },
   "peerDependencies": {

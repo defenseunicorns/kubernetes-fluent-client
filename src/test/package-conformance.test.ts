@@ -174,8 +174,9 @@ describe("published package", () => {
           "void (null as unknown as PublicFluentTypes);\n",
       );
       await run(
-        join(packageRoot, "node_modules", ".bin", "tsc"),
+        process.execPath,
         [
+          join(packageRoot, "node_modules/typescript-7/bin/tsc"),
           "--noEmit",
           "--strict",
           "--skipLibCheck",

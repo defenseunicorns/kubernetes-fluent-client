@@ -33,6 +33,8 @@ Please follow our [Code of Conduct](./CODE_OF_CONDUCT.md) to maintain a respectf
 3. Install dependencies: `npm ci`.
 4. Create a new branch for your feature or fix: `git checkout -b my-feature-branch`.
 
+Builds and consumer type checks invoke TypeScript 7 explicitly through the `typescript-7` npm alias (`node node_modules/typescript-7/bin/tsc`). The `typescript` alias points to Microsoft's `@typescript/typescript6` compatibility package so ESLint and tests that use the compiler API continue to work. This follows [Microsoft's side-by-side guidance](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0). Keep both aliases until the tooling supports the new compiler API. The compatibility package also installs an older `tsc`, so scripts use the explicit TypeScript 7 path to avoid depending on npm binary link ordering.
+
 ## Submitting a Pull Request
 
 1. **Create an Issue**: For significant changes, please create an issue first, describing the problem or feature proposal. Trivial fixes, such as typo corrections, do not require an issue.
