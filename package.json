@@ -141,7 +141,7 @@
     "@types/yargs": "17.0.35",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
     "command-line-args": "6.0.2",
     "eslint": "10.15.0",
     "eslint-plugin-jsdoc": "65.5.4",
@@ -151,7 +151,7 @@
     "npm-package-json-lint": "11.4.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "vitest": "^4.1.10 || ^5.0.4"
