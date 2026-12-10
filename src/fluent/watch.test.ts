@@ -1,8 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { KubeConfig } from "@kubernetes/client-node";
-import type { RequestOptions } from "https";
-import type { HeadersInit, RequestInit } from "node-fetch";
 import { PassThrough } from "stream";
 import { Interceptable, MockAgent, setGlobalDispatcher } from "undici";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +11,7 @@ import { Watcher } from "./watch.js";
 
 // Strip the custom `dispatcher` from k8sCfg return values so that fetch
 // calls route through the global MockAgent instead of a real undici Agent.
-// Without this, the Agent from getHTTPSAgent bypasses the mock entirely.
+// Without this, the kubeconfig dispatcher bypasses the mock entirely.
 // Uses a plain function (not vi.fn) so vi.resetAllMocks() doesn't wipe it.
 vi.mock("./utils.js", async importOriginal => {
   const actual = await importOriginal<typeof import("./utils.js")>();
@@ -29,6 +27,7 @@ vi.mock("./utils.js", async importOriginal => {
 });
 
 let mockClient: Interceptable;
+// eslint-disable-next-line max-statements
 describe("Watcher", () => {
   const evtMock = vi.fn<(update: kind.Pod, phase: WatchPhase) => void>();
   const errMock = vi.fn<(err: Error) => void>();
@@ -50,19 +49,9 @@ describe("Watcher", () => {
       skipTLSVerify: true,
     });
 
-    vi.spyOn(KubeConfig.prototype, "applyToFetchOptions").mockImplementation(
-      async (opts: RequestOptions): Promise<RequestInit> => {
-        const safeHeaders: HeadersInit = {
-          ...((opts.headers as Record<string, string>) ?? {}),
-          Authorization: "Bearer fake-token",
-          "Content-Type": "application/json",
-          "User-Agent": "kubernetes-fluent-client",
-        };
-
-        return {
-          method: opts.method,
-          headers: safeHeaders,
-        };
+    vi.spyOn(KubeConfig.prototype, "applySecurityAuthentication").mockImplementation(
+      async context => {
+        context.setHeaderParam("Authorization", "Bearer fake-token");
       },
     );
 
@@ -833,10 +822,10 @@ describe("Watcher", () => {
 /**
  * Mock a list response followed by a watch endpoint for a namespace.
  *
- * @param ns
- * @param items
- * @param rv
- * @param watchError
+ * @param ns - Namespace to watch.
+ * @param items - Resources returned by the list.
+ * @param rv - Starting resource version.
+ * @param watchError - Optional error returned by the watch.
  */
 function mockListAndWatch(ns: string, items: kind.Pod[], rv: string, watchError?: Error) {
   mockClient
@@ -852,10 +841,10 @@ function mockListAndWatch(ns: string, items: kind.Pod[], rv: string, watchError?
 /**
  * Start a watcher and resolve when `event` fires (optionally gated by `predicate`).
  *
- * @param w
- * @param event
- * @param predicate
- * @param timeoutMs
+ * @param w - Watcher to start.
+ * @param event - Event to wait for.
+ * @param predicate - Optional condition for resolving.
+ * @param timeoutMs - Maximum wait in milliseconds.
  */
 function startAndWaitFor(
   w: Watcher<typeof kind.Pod>,
