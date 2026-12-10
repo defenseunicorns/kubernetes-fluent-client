@@ -2,9 +2,27 @@
   "name": "kubernetes-fluent-client",
   "version": "0.0.0-development",
   "description": "A @kubernetes/client-node fluent API wrapper that leverages K8s Server Side Apply.",
-  "bin": "./dist/cli.js",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "keywords": [
+    "kubernetes",
+    "k8s",
+    "fluent",
+    "devops",
+    "devsecops",
+    "api"
+  ],
+  "homepage": "https://github.com/defenseunicorns/kubernetes-fluent-client#readme",
+  "bugs": {
+    "url": "https://github.com/defenseunicorns/kubernetes-fluent-client/issues"
+  },
+  "license": "Apache-2.0",
+  "author": "Defense Unicorns",
+  "files": [
+    "/src",
+    "/dist",
+    "!src/**/*.test.ts",
+    "!dist/**/*.test.js*",
+    "!dist/**/*.test.d.ts*"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -44,65 +62,74 @@
     "./package.json": "./package.json",
     "./*": "./*"
   },
-  "type": "module",
-  "engines": {
-    "node": ">=22.19.0"
-  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": "./dist/cli.js",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/defenseunicorns/kubernetes-fluent-client.git"
   },
-  "keywords": [
-    "kubernetes",
-    "k8s",
-    "fluent",
-    "devops",
-    "devsecops",
-    "api"
-  ],
-  "author": "Defense Unicorns",
-  "license": "Apache-2.0",
-  "bugs": {
-    "url": "https://github.com/defenseunicorns/kubernetes-fluent-client/issues"
-  },
-  "homepage": "https://github.com/defenseunicorns/kubernetes-fluent-client#readme",
-  "files": [
-    "/src",
-    "/dist",
-    "!src/**/*.test.ts",
-    "!dist/**/*.test.js*",
-    "!dist/**/*.test.d.ts*"
-  ],
+  "type": "module",
   "scripts": {
-    "prebuild": "rm -rf dist",
     "build": "tsc && npm pack",
-    "set-version": "node ./scripts/set-version.cjs",
-    "test": "vitest run src --coverage --coverage.exclude='dist/**'",
-    "test:vitest-compat": "npm run build && vitest run src/test/verify-vitest-compatibility.test.ts",
-    "test:e2e": "vitest run e2e/",
-    "test:e2e:prep-crds": "kubectl apply -f test/ && npx tsx src/cli.ts crd ./test/datastore.crd.yaml e2e && npx tsx src/cli.ts crd https://raw.githubusercontent.com/defenseunicorns/kubernetes-fluent-client/refs/heads/main/test/webapp.crd.yaml e2e && npx tsx src/cli.ts crd https://raw.githubusercontent.com/defenseunicorns/kubernetes-fluent-client/refs/heads/main/test/webapp.crd.yaml -l json-schema e2e/schemas/webapp",
-    "test:e2e:prep-cluster": "k3d cluster create kfc-dev --k3s-arg '--debug@server:0' --wait && kubectl rollout status deployment -n kube-system",
-    "test:e2e:prep-image": "npm run build && npm i kubernetes-fluent-client-0.0.0-development.tgz --no-save",
-    "test:e2e:run": "npm run test:e2e:prep-cluster && npm run test:e2e:prep-crds && npm run test:e2e:prep-image && npm run test:e2e && npm run test:e2e:cleanup",
-    "test:e2e:cleanup": "k3d cluster delete kfc-dev",
     "format:check": "eslint --max-warnings 37 src e2e && prettier . --check",
     "format:check:changed": "bash scripts/format-changed.sh",
     "format:fix": "eslint --fix src e2e && prettier . --write",
-    "prepare": "if [ \"$NODE_ENV\" != 'production' ]; then husky; fi"
+    "lint:package": "npmPkgJsonLint --maxWarnings 0 ./package.json",
+    "prebuild": "rm -rf dist",
+    "prepare": "if [ \"$NODE_ENV\" != 'production' ]; then husky; fi",
+    "set-version": "node ./scripts/set-version.cjs",
+    "test": "npm run test:unit && npm run test:conformance",
+    "test:conformance": "vitest run src/test/package-conformance.test.ts src/test/architecture-conformance.test.ts src/generate-compatibility.test.ts src/test/vitest-compatibility.test.ts --no-file-parallelism --coverage --coverage.exclude='dist/**' --coverage.reportsDirectory=coverage/conformance",
+    "test:e2e": "vitest run e2e/",
+    "test:e2e:cleanup": "k3d cluster delete kfc-dev",
+    "test:e2e:prep-cluster": "k3d cluster create kfc-dev --k3s-arg '--debug@server:0' --wait && kubectl rollout status deployment -n kube-system",
+    "test:e2e:prep-crds": "kubectl apply -f test/ && npx tsx src/cli.ts crd ./test/datastore.crd.yaml e2e && npx tsx src/cli.ts crd https://raw.githubusercontent.com/defenseunicorns/kubernetes-fluent-client/refs/heads/main/test/webapp.crd.yaml e2e && npx tsx src/cli.ts crd https://raw.githubusercontent.com/defenseunicorns/kubernetes-fluent-client/refs/heads/main/test/webapp.crd.yaml -l json-schema e2e/schemas/webapp",
+    "test:e2e:prep-image": "npm run build && npm i kubernetes-fluent-client-0.0.0-development.tgz --no-save",
+    "test:e2e:run": "npm run test:e2e:prep-cluster && npm run test:e2e:prep-crds && npm run test:e2e:prep-image && npm run test:e2e && npm run test:e2e:cleanup",
+    "test:unit": "vitest run src --exclude=src/test/package-conformance.test.ts --exclude=src/test/architecture-conformance.test.ts --exclude=src/generate-compatibility.test.ts --exclude=src/test/vitest-compatibility.test.ts --coverage --coverage.exclude='dist/**' --coverage.reportsDirectory=coverage/unit",
+    "test:vitest-compat": "npm run build && vitest run src/test/vitest-compatibility.test.ts"
+  },
+  "npmpackagejsonlint": {
+    "extends": "npm-package-json-lint:default",
+    "rules": {
+      "require-author": "error",
+      "require-bugs": "error",
+      "require-description": "error",
+      "require-engines": "error",
+      "require-files": "error",
+      "require-homepage": "error",
+      "require-keywords": "error",
+      "require-license": "error",
+      "require-repository": "error",
+      "require-scripts": "error",
+      "require-type": "error",
+      "require-types": "error",
+      "prefer-absolute-version-dependencies": "error",
+      "prefer-absolute-version-devDependencies": "error",
+      "prefer-alphabetical-dependencies": "error",
+      "prefer-alphabetical-devDependencies": "error",
+      "prefer-alphabetical-optionalDependencies": "error",
+      "prefer-alphabetical-peerDependencies": "error",
+      "prefer-alphabetical-scripts": "error",
+      "prefer-property-order": [
+        "error",
+        []
+      ]
+    }
   },
   "dependencies": {
     "@kubernetes/client-node": "2.0.0",
     "http-status-codes": "2.3.0",
-    "js-yaml": "5.4.3",
-    "node-fetch": "2.7.0",
-    "quicktype-core": "25.0.0",
+    "js-yaml": "5.5.0",
+    "quicktype-core": "26.0.0",
     "tsx": "4.23.15",
-    "undici": "8.12.3",
+    "undici": "8.14.0",
     "yargs": "18.2.0"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.3",
-    "@commitlint/config-conventional": "21.2.3",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@defenseunicorns/eslint-config": "1.2.0",
     "@eslint/eslintrc": "3.3.7",
     "@eslint/js": "10.0.1",
@@ -111,18 +138,19 @@
     "@types/urijs": "1.19.26",
     "@types/ws": "8.18.2",
     "@types/yargs": "17.0.35",
-    "@typescript-eslint/eslint-plugin": "8.71.2",
-    "@typescript-eslint/parser": "8.71.2",
-    "@vitest/coverage-v8": "5.0.4",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "@vitest/coverage-v8": "5.1.2",
     "command-line-args": "6.0.2",
-    "eslint": "10.12.0",
-    "eslint-plugin-jsdoc": "64.5.2",
-    "globals": "17.13.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-jsdoc": "65.6.3",
+    "globals": "17.15.0",
     "husky": "9.1.7",
-    "lint-staged": "17.6.0",
-    "prettier": "3.9.10",
+    "lint-staged": "17.6.3",
+    "npm-package-json-lint": "11.4.0",
+    "prettier": "3.10.1",
     "typescript": "6.0.3",
-    "vitest": "5.0.4"
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "vitest": "^4.1.10 || ^5.0.4"
@@ -135,5 +163,8 @@
   "overrides": {
     "tar-fs": "3.1.1",
     "typescript-eslint": "8.58.0"
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }
