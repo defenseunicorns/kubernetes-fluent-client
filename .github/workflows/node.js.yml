@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, test/public-api-conformance]
+    types: [opened, synchronize, reopened, edited]
   workflow_call:
   merge_group:
 
