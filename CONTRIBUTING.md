@@ -24,7 +24,9 @@ Please follow our [Code of Conduct](./CODE_OF_CONDUCT.md) to maintain a respectf
 
 - **Repository**: [https://github.com/defenseunicorns/kubernetes-fluent-client/](https://github.com/defenseunicorns/kubernetes-fluent-client/)
 - **npm package**: [https://www.npmjs.com/package/kubernetes-fluent-client](https://www.npmjs.com/package/kubernetes-fluent-client)
-- **Required Node version**: `>=20.0.0`
+- **Library runtime**: Node `>=24.0.0`.
+- **Contributor toolchain**: Node 24 LTS is recommended. Use the npm version bundled with Node,
+  matching CI's `actions/setup-node` configuration.
 
 ### Setup
 
@@ -44,7 +46,7 @@ Please follow our [Code of Conduct](./CODE_OF_CONDUCT.md) to maintain a respectf
 ### PR Requirements
 
 - PRs must be against the `main` branch.
-- PRs must pass CI checks. Require both `test (22)`, `test (24)`, `test (26)` and `conformance (22)`, `conformance (24)`, `conformance (26)` in branch protection so either suite blocks merging independently.
+- PRs must pass CI checks. Require `test (24)`, `test (26)`, `conformance (24)`, `conformance (26)`, `e2e / e2e (24)`, and `e2e / e2e (26)` in branch protection so each suite blocks merging independently.
 - Ensure all commits in your PR are signed.
 - PRs should have a related issue, except for trivial fixes.
 

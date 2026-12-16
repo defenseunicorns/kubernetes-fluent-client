@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [22, 24, 26]
+        node-version: [24, 26]
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -35,10 +35,6 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: "npm"
           cache-dependency-path: kubernetes-fluent-client
-
-      # npm 10 cannot resolve the native TypeScript prerelease peers in this lockfile.
-      - name: Use npm 11.19.0
-        run: npm install --global npm@11.19.0
 
       - name: install kubernetes-fluent-client deps
         run: |

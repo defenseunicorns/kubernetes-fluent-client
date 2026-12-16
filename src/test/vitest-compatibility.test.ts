@@ -55,12 +55,14 @@ describe("published Vitest compatibility", () => {
 
   beforeAll(async () => {
     workspace = await mkdtemp(join(tmpdir(), "kfc-vitest-compat-"));
-    const [packed] = JSON.parse(
-      await run(
-        "npm",
-        ["pack", "--ignore-scripts", "--json", "--pack-destination", workspace],
-        packTimeoutMs,
-        packageRoot,
+    const [packed] = Object.values(
+      JSON.parse(
+        await run(
+          "npm",
+          ["pack", "--ignore-scripts", "--json", "--pack-destination", workspace],
+          packTimeoutMs,
+          packageRoot,
+        ),
       ),
     ) as { filename: string }[];
     tarball = join(workspace, packed.filename);

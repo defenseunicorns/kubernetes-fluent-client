@@ -40,7 +40,7 @@ async function publishedOutputs(): Promise<string[]> {
     cwd: packageRoot,
     timeout,
   });
-  const [pack] = JSON.parse(stdout) as { files: { path: string }[] }[];
+  const [pack] = Object.values(JSON.parse(stdout)) as { files: { path: string }[] }[];
   return pack.files
     .map(file => file.path)
     .filter(file => file.startsWith("dist/") && /\.(?:js|d\.ts)$/.test(file))
