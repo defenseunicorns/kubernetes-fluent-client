@@ -3,6 +3,8 @@
 
 import { models } from "kubernetes-fluent-client";
 
-// Consumers could supply CronJob metadata before filling in its spec.
-const cronJob: models.V1CronJob = { metadata: { name: "scheduled-job" } };
+const cronJob: models.V1CronJob = {
+  metadata: { name: "scheduled-job" },
+  spec: { schedule: "0 * * * *", jobTemplate: {} },
+};
 void cronJob;

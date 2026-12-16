@@ -112,6 +112,14 @@ describe("published package", () => {
         join(consumerRoot, "node_modules", "vitest"),
         "dir",
       );
+      await copyFile(
+        join(packageRoot, "release-compatibility.json"),
+        join(consumerRoot, "release-compatibility.json"),
+      );
+      await copyFile(
+        join(conformanceRoot, "compare-runtime-exports.mjs"),
+        join(consumerRoot, "compare-runtime-exports.mjs"),
+      );
     } catch (error: unknown) {
       throw new Error("Package conformance setup/registry failure (not API incompatibility)", {
         cause: error,
@@ -128,8 +136,9 @@ describe("published package", () => {
    *
    * @param fixture - Consumer file path relative to the conformance directory.
    * @param compiler - Whether this probe invokes TypeScript.
+   * @param missingField - Field whose absence must cause the sole TS2741 diagnostic.
    */
-  async function checkConsumer(fixture: string, compiler = false) {
+  async function checkConsumer(fixture: string, compiler = false, missingField?: string) {
     const source = join(consumerRoot, basename(fixture));
     await copyFile(join(conformanceRoot, fixture), source);
     const command = compiler ? join(packageRoot, "node_modules", ".bin", "tsc") : "node";
@@ -155,9 +164,28 @@ describe("published package", () => {
       });
     } catch (error: unknown) {
       if (!(error instanceof Error)) throw error;
+      if (missingField) {
+        expect(error).toMatchObject({ code: 2, killed: false });
+        const diagnostics = ("stdout" in error ? String(error.stdout) : "")
+          .split("\n")
+          .filter(line => /error TS\d+:/.test(line));
+        expect(diagnostics).toHaveLength(1);
+        expect(diagnostics[0]).toContain(basename(fixture));
+        expect(diagnostics[0]).toMatch(
+          new RegExp(`error TS2741: Property '+${missingField}'+ is missing`),
+        );
+        return;
+      }
       throw fixtureFailure(error, fixture, compiler);
     }
+    if (missingField) throw new Error(`${fixture} unexpectedly compiled without ${missingField}`);
   }
+
+  it("checks the scope and expiry of approved runtime breaks and the release version", async () => {
+    await run("node", ["--test", join(conformanceRoot, "compare-runtime-exports.test.mjs")], {
+      timeout: importTimeoutMs,
+    });
+  });
 
   it(
     "preserves baseline root and models runtime exports and categories",
@@ -168,7 +196,7 @@ describe("published package", () => {
   );
 
   it(
-    "constructs representative baseline models through the public API",
+    "constructs representative supported models through the public API",
     async () => {
       await checkConsumer("fixtures/model-constructors.mjs");
     },
@@ -176,9 +204,20 @@ describe("published package", () => {
   );
 
   it.each(["fixtures/cronjob.ts", "fixtures/token-review.ts"])(
-    "compiles baseline consumer fixture %s",
+    "compiles supported consumer fixture %s",
     async fixture => {
       await checkConsumer(fixture, true);
+    },
+    compileTimeoutMs + 5_000,
+  );
+
+  it.each([
+    ["fixtures/cronjob-without-spec.ts", "spec"],
+    ["fixtures/token-review-without-token.ts", "token"],
+  ])(
+    "rejects the pre-4.0 input in %s for missing %s",
+    async (fixture, field) => {
+      await checkConsumer(fixture, true, field);
     },
     compileTimeoutMs + 5_000,
   );

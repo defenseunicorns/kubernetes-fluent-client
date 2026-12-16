@@ -3,23 +3,21 @@
 
 import * as baseline from "kfc-baseline";
 import * as root from "kubernetes-fluent-client";
+import baselinePackage from "kfc-baseline/package.json" with { type: "json" };
+import candidatePackage from "kubernetes-fluent-client/package.json" with { type: "json" };
+import transition from "./release-compatibility.json" with { type: "json" };
+import { compareRuntimeExports } from "./compare-runtime-exports.mjs";
 
-const problems = [];
-for (const [scope, actual, expected] of [
-  ["root", root, baseline],
-  ["models", root.models, baseline.models],
-]) {
-  for (const name of Object.keys(expected).sort()) {
-    if (!actual || !Object.hasOwn(actual, name)) {
-      problems.push(`${scope}.${name}: missing export`);
-    } else if (typeof actual[name] !== typeof expected[name]) {
-      problems.push(
-        `${scope}.${name}: expected ${typeof expected[name]}, received ${typeof actual[name]}`,
-      );
-    }
-  }
-}
+const problems = compareRuntimeExports(
+  baseline,
+  root,
+  baselinePackage.version,
+  candidatePackage.version,
+  transition,
+);
 if (problems.length) {
-  console.error(`Public API runtime incompatibility:\n${problems.join("\n")}`);
+  console.error(
+    `Public API runtime incompatibility:\n${baselinePackage.version} → ${candidatePackage.version}\n${problems.join("\n")}`,
+  );
   process.exitCode = 1;
 }

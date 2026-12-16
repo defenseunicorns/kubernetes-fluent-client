@@ -1,0 +1,20 @@
+{
+  "fromMajor": 3,
+  "toMajor": 4,
+  "removedModels": [
+    "V1alpha1GroupVersionResource",
+    "V1alpha1MigrationCondition",
+    "V1alpha1PodCertificateRequest",
+    "V1alpha1PodCertificateRequestList",
+    "V1alpha1PodCertificateRequestSpec",
+    "V1alpha1PodCertificateRequestStatus",
+    "V1alpha1StorageVersionMigration",
+    "V1alpha1StorageVersionMigrationList",
+    "V1alpha1StorageVersionMigrationSpec",
+    "V1alpha1StorageVersionMigrationStatus",
+    "V1alpha1VolumeAttributesClass",
+    "V1alpha1VolumeAttributesClassList",
+    "V1alpha3CELDeviceSelector",
+    "V1alpha3DeviceSelector"
+  ]
+}
