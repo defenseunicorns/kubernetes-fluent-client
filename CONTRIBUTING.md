@@ -44,7 +44,7 @@ Please follow our [Code of Conduct](./CODE_OF_CONDUCT.md) to maintain a respectf
 ### PR Requirements
 
 - PRs must be against the `main` branch.
-- PRs must pass CI checks. Require both `test (22)`, `test (24)`, `test (26)` and `conformance (22)`, `conformance (24)`, `conformance (26)` in branch protection so either suite blocks merging independently.
+- PRs must pass CI checks. Require `test (24)`, `test (26)`, `conformance (24)`, `conformance (26)`, `e2e / e2e (24)`, and `e2e / e2e (26)` in branch protection so each suite blocks merging independently.
 - Ensure all commits in your PR are signed.
 - PRs should have a related issue, except for trivial fixes.
 
@@ -56,6 +56,10 @@ Please follow the coding conventions and style used in the project. Use ESLint a
 - Fix formatting: `npm run format:fix`
 
 ## Running Tests
+
+CI tests Node 24 and 26. Node 22 test support is retired ahead of its scheduled
+[30 April 2027 end of life](https://github.com/nodejs/Release#release-schedule).
+This change removes Node 22 from CI coverage; the published Node engine range remains unchanged.
 
 ### Run Tests Locally
 
