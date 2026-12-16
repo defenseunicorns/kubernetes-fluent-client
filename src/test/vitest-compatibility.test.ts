@@ -21,35 +21,8 @@ const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
 const { name: packageName, peerDependencies } = JSON.parse(
   await readFile(join(packageRoot, "package.json"), "utf8"),
 );
-const parsePackResult = (output: string): { filename: string } => {
-  const parsed = JSON.parse(output) as
-    { filename: string }[] | Record<string, { filename: string }>;
-  const result = Array.isArray(parsed) ? parsed[0] : parsed[packageName];
-  if (!result || typeof result.filename !== "string" || !result.filename) {
-    throw new Error("npm pack did not return a filename for the package");
-  }
-  return result;
-};
-
 const peerRanges: string[] = peerDependencies.vitest.split(" || ");
 const versions = peerRanges.flatMap(range => [range.slice(1), range]);
-
-describe("npm pack output for Vitest compatibility", () => {
-  const result = { filename: "kubernetes-fluent-client.tgz" };
-
-  it.each([
-    ["npm 11 array", [result]],
-    ["npm 12 package-name map", { [packageName]: result }],
-  ])("reads the %s format", (_format, output) => {
-    expect(parsePackResult(JSON.stringify(output))).toEqual(result);
-  });
-
-  it("rejects output without the expected package filename", () => {
-    expect(() => parsePackResult(JSON.stringify({ unrelated: result }))).toThrow(
-      "npm pack did not return a filename for the package",
-    );
-  });
-});
 
 describe("published Vitest compatibility", () => {
   let workspace: string;
@@ -84,15 +57,15 @@ describe("published Vitest compatibility", () => {
 
   beforeAll(async () => {
     workspace = await mkdtemp(join(tmpdir(), "kfc-vitest-compat-"));
-    const packed = parsePackResult(
+    const packed = JSON.parse(
       await run(
         "npm",
         ["pack", "--ignore-scripts", "--json", "--pack-destination", workspace],
         packTimeoutMs,
         packageRoot,
       ),
-    );
-    tarball = join(workspace, packed.filename);
+    ) as Record<string, { filename: string }>;
+    tarball = join(workspace, packed[packageName].filename);
   }, packTimeoutMs + 5_000);
 
   afterAll(async () => {

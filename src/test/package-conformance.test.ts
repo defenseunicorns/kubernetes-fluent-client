@@ -18,15 +18,6 @@ interface PackResult {
 const packageJson = JSON.parse(
   await readFile(new URL("../../package.json", import.meta.url), "utf8"),
 );
-const parsePackResult = (output: string): PackResult => {
-  const parsed = JSON.parse(output) as PackResult[] | Record<string, PackResult>;
-  const result = Array.isArray(parsed) ? parsed[0] : parsed[packageJson.name];
-  if (!result || typeof result.filename !== "string" || !result.filename) {
-    throw new Error("npm pack did not return a filename for the package");
-  }
-  return result;
-};
-
 const run = promisify(execFile);
 const isCI = Boolean(process.env.CI);
 const packTimeoutMs = isCI ? 60_000 : 30_000;
@@ -48,23 +39,6 @@ const requiredFiles = [
   "dist/test/vitest/setup.d.ts",
 ];
 
-describe("npm pack output", () => {
-  const result = { filename: "kubernetes-fluent-client.tgz", files: [{ path: "dist/index.js" }] };
-
-  it.each([
-    ["npm 11 array", [result]],
-    ["npm 12 package-name map", { [packageJson.name]: result }],
-  ])("reads the %s format", (_format, output) => {
-    expect(parsePackResult(JSON.stringify(output))).toEqual(result);
-  });
-
-  it("rejects output without the expected package filename", () => {
-    expect(() => parsePackResult(JSON.stringify({ unrelated: result }))).toThrow(
-      "npm pack did not return a filename for the package",
-    );
-  });
-});
-
 describe("published package", () => {
   let packageWorkspace: string | undefined;
   let consumerRoot: string;
@@ -81,7 +55,7 @@ describe("published package", () => {
       ["pack", "--ignore-scripts", "--json", "--pack-destination", packDestination],
       { cwd: packageRoot, encoding: "utf8", timeout: packTimeoutMs },
     );
-    packResult = parsePackResult(stdout);
+    packResult = (JSON.parse(stdout) as Record<string, PackResult>)[packageJson.name];
     tarballPath = join(packDestination, packResult.filename);
 
     await mkdir(consumerRoot);
