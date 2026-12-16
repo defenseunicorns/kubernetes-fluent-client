@@ -36,11 +36,12 @@ jobs:
           cache: "npm"
           cache-dependency-path: kubernetes-fluent-client
 
-      - name: Use npm 12.2.3
+      - name: Install npm
+        env:
+          NPM_TOOLCHAIN_MANIFEST: ${{ github.workspace }}/kubernetes-fluent-client/.github/npm/package.json
         run: |
-          npm install --global npm@12.2.3 --engine-strict
-          node --version
-          npm --version
+          npm_version="$(node --print 'require(process.env.NPM_TOOLCHAIN_MANIFEST).devDependencies.npm')"
+          npm install --global "npm@$npm_version" --engine-strict
 
       - name: install kubernetes-fluent-client deps
         run: |

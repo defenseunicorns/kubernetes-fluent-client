@@ -1,0 +1,14 @@
+{
+  "name": "kfc-npm-toolchain",
+  "private": true,
+  "devDependencies": {
+    "npm": "12.2.3"
+  },
+  "npmpackagejsonlint": {
+    "rules": {
+      "require-name": "error",
+      "require-private": "error",
+      "prefer-absolute-version-devDependencies": "error"
+    }
+  }
+}

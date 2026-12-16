@@ -28,11 +28,12 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Use npm 12.2.3
+      - name: Install npm
+        env:
+          NPM_TOOLCHAIN_MANIFEST: ${{ github.workspace }}/.github/npm/package.json
         run: |
-          npm install --global npm@12.2.3 --engine-strict
-          node --version
-          npm --version
+          npm_version="$(node --print 'require(process.env.NPM_TOOLCHAIN_MANIFEST).devDependencies.npm')"
+          npm install --global "npm@$npm_version" --engine-strict
 
       - run: npm ci
 
@@ -59,11 +60,12 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
-      - name: Use npm 12.2.3
+      - name: Install npm
+        env:
+          NPM_TOOLCHAIN_MANIFEST: ${{ github.workspace }}/.github/npm/package.json
         run: |
-          npm install --global npm@12.2.3 --engine-strict
-          node --version
-          npm --version
+          npm_version="$(node --print 'require(process.env.NPM_TOOLCHAIN_MANIFEST).devDependencies.npm')"
+          npm install --global "npm@$npm_version" --engine-strict
 
       - name: Install dependencies
         run: npm ci
@@ -89,11 +91,12 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
-      - name: Use npm 12.2.3
+      - name: Install npm
+        env:
+          NPM_TOOLCHAIN_MANIFEST: ${{ github.workspace }}/.github/npm/package.json
         run: |
-          npm install --global npm@12.2.3 --engine-strict
-          node --version
-          npm --version
+          npm_version="$(node --print 'require(process.env.NPM_TOOLCHAIN_MANIFEST).devDependencies.npm')"
+          npm install --global "npm@$npm_version" --engine-strict
 
       - name: Install dependencies
         run: npm ci
