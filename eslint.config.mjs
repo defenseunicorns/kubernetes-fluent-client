@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import js from "@eslint/js";
 import { FlatCompat } from "@eslint/eslintrc";
 import jsdocPlugin from "eslint-plugin-jsdoc";
-import { strict } from "@defenseunicorns/eslint-config";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,7 +16,36 @@ const compat = new FlatCompat({
 });
 
 export default [
-  ...strict,
+  // Preserve the former strict preset locally, with the parser rooted in this repo.
+  {
+    files: ["**/*.cts", "**/*.mts", "**/*.ts", "**/*.tsx"],
+    languageOptions: {
+      parser: tsParser,
+      parserOptions: {
+        projectService: {
+          allowDefaultProject: ["eslint.config.mjs"],
+        },
+        tsconfigRootDir: __dirname,
+        sourceType: "module",
+      },
+    },
+    rules: {
+      eqeqeq: "error",
+    },
+  },
+  {
+    files: ["**/*.cjs", "**/*.mjs", "**/*.js", "**/*.jsx"],
+    languageOptions: {
+      parserOptions: {
+        program: null,
+        project: false,
+        projectService: false,
+      },
+    },
+    rules: {
+      eqeqeq: "error",
+    },
+  },
   {
     ignores: [
       "**/node_modules",
