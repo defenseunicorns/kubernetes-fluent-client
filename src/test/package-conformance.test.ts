@@ -26,6 +26,76 @@ const importTimeoutMs = isCI ? 30_000 : 10_000;
 const compileTimeoutMs = isCI ? 60_000 : 30_000;
 const setupTimeoutMs = isCI ? 300_000 : 120_000;
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
+const compilers = [
+  { version: "5.7.3", entry: "baseline/node_modules/typescript/bin/tsc" },
+  { version: "6.0.3", entry: "typescript/bin/tsc6" },
+  { version: "7.1.1-rc", entry: "@typescript/native/bin/tsc" },
+];
+
+interface ConsumerDiagnostic {
+  file: string;
+  code: string;
+  message: string;
+  origin: "package" | "third-party" | "consumer";
+}
+
+/**
+ * Collect strict diagnostics while preserving their ownership and full compiler output.
+ *
+ * @param compiler - Compiler executable.
+ * @param cwd - Isolated consumer directory.
+ * @returns Structured diagnostics and the complete compiler output.
+ */
+async function checkConsumer(compiler: string, cwd: string) {
+  const args = [
+    compiler,
+    "--pretty",
+    "false",
+    "--noEmit",
+    "--strict",
+    "--target",
+    "ES2022",
+    "--module",
+    "NodeNext",
+    "--moduleResolution",
+    "NodeNext",
+    "consumer.ts",
+    "vitest.config.ts",
+  ];
+  let output: string;
+  try {
+    const result = await run(process.execPath, args, {
+      cwd,
+      encoding: "utf8",
+      timeout: compileTimeoutMs,
+    });
+    output = result.stdout + result.stderr;
+  } catch (error) {
+    const failure = error as { code?: number | string; stdout?: string; stderr?: string };
+    if (typeof failure.code !== "number") throw error;
+    output = (failure.stdout ?? "") + (failure.stderr ?? "");
+    if (!output.includes("error TS")) throw error;
+  }
+  const diagnostics: ConsumerDiagnostic[] = [
+    ...output.matchAll(/^(.*?)\(\d+,\d+\): error (TS\d+): (.*)$/gm),
+  ].map(([, file, code, message]) => ({
+    file,
+    code,
+    message,
+    origin: file.includes("node_modules/kubernetes-fluent-client/")
+      ? "package"
+      : file.includes("node_modules/")
+        ? "third-party"
+        : "consumer",
+  }));
+  const globalErrors = output
+    .split("\n")
+    .filter(line => /\berror TS\d+:/.test(line) && !/^.*?\(\d+,\d+\): error TS\d+:/.test(line));
+  if (output.trim() && diagnostics.length === 0 && globalErrors.length === 0)
+    throw new Error(output);
+  return { diagnostics, globalErrors, output };
+}
+
 const allowedRootFiles = new Set(["LICENSE", "README.md", "package.json"]);
 const implementationTestFile = /\.(?:test|spec)\.(?:d\.)?[cm]?[jt]sx?(?:\.map)?$/;
 const requiredFiles = [
@@ -43,6 +113,8 @@ describe("published package", () => {
   let packageWorkspace: string | undefined;
   let consumerRoot: string;
   let tarballPath: string;
+  let strictConsumerRoot: string;
+  let baselineCompiler: string;
   let packResult: PackResult;
 
   beforeAll(async () => {
@@ -81,6 +153,46 @@ describe("published package", () => {
       join(consumerRoot, "node_modules", "vitest"),
       "dir",
     );
+    strictConsumerRoot = join(packageWorkspace, "strict-consumer");
+    await mkdir(strictConsumerRoot);
+    await writeFile(
+      join(strictConsumerRoot, "package.json"),
+      JSON.stringify({ private: true, type: "module" }),
+    );
+    await run(
+      "npm",
+      [
+        "install",
+        "--ignore-scripts",
+        "--prefer-offline",
+        "--no-audit",
+        "--no-fund",
+        tarballPath,
+        `@types/ws@${packageJson.devDependencies["@types/ws"]}`,
+      ],
+      { cwd: strictConsumerRoot, encoding: "utf8", timeout: installTimeoutMs },
+    );
+    await symlink(
+      join(packageRoot, "node_modules/vitest"),
+      join(strictConsumerRoot, "node_modules/vitest"),
+      "dir",
+    );
+    const baselineRoot = join(packageWorkspace, "baseline");
+    await run(
+      "npm",
+      [
+        "install",
+        "--ignore-scripts",
+        "--prefer-offline",
+        "--no-audit",
+        "--no-fund",
+        "--prefix",
+        baselineRoot,
+        "typescript@5.7.3",
+      ],
+      { cwd: packageWorkspace, encoding: "utf8", timeout: installTimeoutMs },
+    );
+    baselineCompiler = join(baselineRoot, "node_modules/typescript/bin/tsc");
   }, setupTimeoutMs);
 
   afterAll(async () => {
@@ -145,9 +257,9 @@ describe("published package", () => {
     expect(packedFiles).toContain(file);
   });
 
-  it(
-    "compiles a NodeNext consumer using the public fluent API",
-    async () => {
+  it.each(compilers)(
+    "checks the packed NodeNext consumer with TypeScript $version and full declaration checking",
+    async ({ version, entry }) => {
       const consumerConfig = join(consumerRoot, "vitest.config.ts");
       const consumerSource = join(consumerRoot, "consumer.ts");
       await writeFile(
@@ -157,11 +269,17 @@ describe("published package", () => {
       );
       await writeFile(
         consumerSource,
-        'import { WatchEvent, WatchPhase, Watcher, type K8sInit, type KubernetesListObject, type WatchCfg, type WatcherType } from "kubernetes-fluent-client";\n' +
+        'import { K8s, kind, WatchEvent, WatchPhase, Watcher, type K8sInit, type KubernetesListObject, type WatchCfg, type WatcherType } from "kubernetes-fluent-client";\n' +
+          'import { waitFor } from "kubernetes-fluent-client/test";\n' +
+          'import { setupKubernetesPreflight } from "kubernetes-fluent-client/test/vitest/setup";\n' +
           'import { K8s as LegacyK8s } from "kubernetes-fluent-client/dist";\n' +
           'import { fetch as LegacyFetch } from "kubernetes-fluent-client/dist/fetch.js";\n' +
           'import { WatchPhase as LegacyWatchPhase } from "kubernetes-fluent-client/dist/fluent/shared-types";\n' +
           'import type { WatcherType as LegacyWatcherType } from "kubernetes-fluent-client/dist/fluent/types";\n' +
+          'const client = K8s(kind.ConfigMap).InNamespace("consumer-check");\n' +
+          'const fetched: Promise<kind.ConfigMap> = client.Get("example");\n' +
+          "const listed: Promise<KubernetesListObject<kind.ConfigMap>> = client.Get();\n" +
+          "void fetched; void listed; void waitFor; void setupKubernetesPreflight;\n" +
           "const phase = WatchPhase.Added;\n" +
           "const event = WatchEvent.CONNECT;\n" +
           "void phase;\n" +
@@ -173,26 +291,49 @@ describe("published package", () => {
           "type PublicFluentTypes = [K8sInit<any, any>, KubernetesListObject<any>, WatchCfg, WatcherType<any>, LegacyWatcherType<any>];\n" +
           "void (null as unknown as PublicFluentTypes);\n",
       );
-      await run(
-        process.execPath,
-        [
-          join(packageRoot, "node_modules/@typescript/native/bin/tsc"),
-          "--noEmit",
-          "--strict",
-          "--skipLibCheck",
-          "--target",
-          "ES2022",
-          "--module",
-          "NodeNext",
-          "--moduleResolution",
-          "NodeNext",
-          consumerConfig,
-          consumerSource,
-        ],
-        { cwd: consumerRoot, encoding: "utf8", timeout: compileTimeoutMs },
+      for (const file of ["consumer.ts", "vitest.config.ts"]) {
+        await writeFile(join(strictConsumerRoot, file), await readFile(join(consumerRoot, file)));
+      }
+      const compiler =
+        version === "5.7.3" ? baselineCompiler : join(packageRoot, "node_modules", entry);
+      const actual = await run(process.execPath, [compiler, "--version"], { encoding: "utf8" });
+      expect(actual.stdout.trim()).toBe(`Version ${version}`);
+      const raw = await checkConsumer(compiler, consumerRoot);
+      const complete = await checkConsumer(compiler, strictConsumerRoot);
+      const reportRoot = join(packageRoot, "coverage/compiler-compatibility");
+      await mkdir(reportRoot, { recursive: true });
+      await writeFile(
+        join(reportRoot, `consumer-${version}.json`),
+        JSON.stringify(
+          {
+            version,
+            skipLibCheck: false,
+            supplementalTypes: { "@types/ws": packageJson.devDependencies["@types/ws"] },
+            raw,
+            complete,
+          },
+          null,
+          2,
+        ) + "\n",
       );
+      expect(raw.globalErrors).toEqual([]);
+      // Track the existing dependency's missing ws types without ignoring any other errors.
+      expect(
+        raw.diagnostics.filter(
+          diagnostic =>
+            !(
+              diagnostic.origin === "third-party" &&
+              diagnostic.file === "node_modules/isomorphic-ws/index.d.ts" &&
+              diagnostic.code === "TS7016" &&
+              diagnostic.message.includes("'ws'")
+            ),
+        ),
+        raw.output,
+      ).toEqual([]);
+      expect(complete.globalErrors).toEqual([]);
+      expect(complete.diagnostics, complete.output).toEqual([]);
     },
-    compileTimeoutMs + 5_000,
+    compileTimeoutMs * 2 + 5_000,
   );
 
   it("includes files only from intentional package paths", () => {

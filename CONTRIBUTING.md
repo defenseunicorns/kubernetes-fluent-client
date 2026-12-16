@@ -65,6 +65,8 @@ Please follow the coding conventions and style used in the project. Use ESLint a
 - Supported Vitest versions only: `npm run test:vitest-compat`
 - End to end: `npm run test:e2e:run`
 
+Conformance tests compile packed consumers with TS5.7.3, TS6.0.3, and TS7.1.1 RC, and compare TS6/TS7.1 emitted JavaScript and declarations byte for byte. Reports are written to `coverage/compiler-compatibility/` and uploaded by each Node-version conformance CI job, including on failure. Consumer reports separate package, consumer, and third-party diagnostics, and show both the raw install and a fixture with the known missing `@types/ws` supplied. Source maps and implementation test outputs are excluded from the emitted-output comparison; no JavaScript or declaration content differences are normalized away.
+
 ### Running Development Version Locally
 
 1. Run `npm run build` to build the package.

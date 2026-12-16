@@ -18,7 +18,9 @@ const importTimeoutMs = isCI ? 30_000 : 10_000;
 const consumerTimeoutMs = isCI ? 60_000 : 30_000;
 const compatibilityTimeoutMs = isCI ? 420_000 : 180_000;
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
-const { peerDependencies } = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
+const { peerDependencies, devDependencies } = JSON.parse(
+  await readFile(join(packageRoot, "package.json"), "utf8"),
+);
 const peerRanges: string[] = peerDependencies.vitest.split(" || ");
 const versions = peerRanges.flatMap(range => [range.slice(1), range]);
 
@@ -45,6 +47,7 @@ describe("published Vitest compatibility", () => {
         "--no-audit",
         "--no-fund",
         tarball,
+        `@types/ws@${devDependencies["@types/ws"]}`,
         ...(version ? [`vitest@${version}`] : []),
       ],
       installTimeoutMs,
@@ -133,7 +136,7 @@ describe("published Vitest compatibility", () => {
           compilerOptions: {
             noEmit: true,
             strict: true,
-            skipLibCheck: true,
+            skipLibCheck: false,
             target: "ES2022",
             module: "NodeNext",
             moduleResolution: "NodeNext",

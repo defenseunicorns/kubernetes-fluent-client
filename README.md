@@ -13,6 +13,14 @@ To install the Kubernetes Fluent Client, run the following command:
 npm install kubernetes-fluent-client
 ```
 
+Consumer compilation is tested with TypeScript **5.7.3** (the minimum tested version), **6.0.3**, and **7.1.1-rc**, using NodeNext resolution and full declaration checking. Older versions are not covered; the current `js-yaml` declarations require generic typed arrays unavailable in TS5.6. Consumers using strict declaration checking currently need `@types/ws` because the transitive `isomorphic-ws` package does not install those declarations:
+
+```bash
+npm install --save-dev @types/ws
+```
+
+The compatibility suite records this third-party diagnostic separately and checks the complete consumer with the missing typings supplied; it does not use `skipLibCheck`.
+
 ### Kubernetes integration testing
 
 Runner-neutral helpers for polling, preflight checks, diagnostics, ownership-aware apply, and

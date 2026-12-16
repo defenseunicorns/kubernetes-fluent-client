@@ -80,14 +80,14 @@
     "prepare": "if [ \"$NODE_ENV\" != 'production' ]; then husky; fi",
     "set-version": "node ./scripts/set-version.cjs",
     "test": "npm run test:unit && npm run test:conformance",
-    "test:conformance": "vitest run src/test/package-conformance.test.ts src/test/architecture-conformance.test.ts src/generate-compatibility.test.ts src/test/vitest-compatibility.test.ts --no-file-parallelism --coverage --coverage.exclude='dist/**' --coverage.reportsDirectory=coverage/conformance",
+    "test:conformance": "vitest run src/test/package-conformance.test.ts src/test/architecture-conformance.test.ts src/test/compiler-output-conformance.test.ts src/generate-compatibility.test.ts src/test/vitest-compatibility.test.ts --no-file-parallelism --coverage --coverage.exclude='dist/**' --coverage.reportsDirectory=coverage/conformance",
     "test:e2e": "vitest run e2e/",
     "test:e2e:cleanup": "k3d cluster delete kfc-dev",
     "test:e2e:prep-cluster": "k3d cluster create kfc-dev --k3s-arg '--debug@server:0' --wait && kubectl rollout status deployment -n kube-system",
     "test:e2e:prep-crds": "kubectl apply -f test/ && npx tsx src/cli.ts crd ./test/datastore.crd.yaml e2e && npx tsx src/cli.ts crd https://raw.githubusercontent.com/defenseunicorns/kubernetes-fluent-client/refs/heads/main/test/webapp.crd.yaml e2e && npx tsx src/cli.ts crd https://raw.githubusercontent.com/defenseunicorns/kubernetes-fluent-client/refs/heads/main/test/webapp.crd.yaml -l json-schema e2e/schemas/webapp",
     "test:e2e:prep-image": "npm run build && npm i kubernetes-fluent-client-0.0.0-development.tgz --no-save",
     "test:e2e:run": "npm run test:e2e:prep-cluster && npm run test:e2e:prep-crds && npm run test:e2e:prep-image && npm run test:e2e && npm run test:e2e:cleanup",
-    "test:unit": "vitest run src --exclude=src/test/package-conformance.test.ts --exclude=src/test/architecture-conformance.test.ts --exclude=src/generate-compatibility.test.ts --exclude=src/test/vitest-compatibility.test.ts --coverage --coverage.exclude='dist/**' --coverage.reportsDirectory=coverage/unit",
+    "test:unit": "vitest run src --exclude=src/test/package-conformance.test.ts --exclude=src/test/architecture-conformance.test.ts --exclude=src/test/compiler-output-conformance.test.ts --exclude=src/generate-compatibility.test.ts --exclude=src/test/vitest-compatibility.test.ts --coverage --coverage.exclude='dist/**' --coverage.reportsDirectory=coverage/unit",
     "test:vitest-compat": "npm run build && vitest run src/test/vitest-compatibility.test.ts"
   },
   "npmpackagejsonlint": {
