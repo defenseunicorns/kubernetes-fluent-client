@@ -57,10 +57,6 @@ Please follow the coding conventions and style used in the project. Use ESLint a
 
 ## Running Tests
 
-CI tests Node 24 and 26. Node 22 test support is retired ahead of its scheduled
-[30 April 2027 end of life](https://github.com/nodejs/Release#release-schedule).
-This change removes Node 22 from CI coverage; the published Node engine range remains unchanged.
-
 ### Run Tests Locally
 
 - All unit and conformance tests, sequentially: `npm test`
