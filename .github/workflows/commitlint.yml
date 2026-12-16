@@ -2,7 +2,7 @@ name: PR Title Check
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, test/public-api-conformance]
     types: [opened, edited, synchronize]
   merge_group:
 
