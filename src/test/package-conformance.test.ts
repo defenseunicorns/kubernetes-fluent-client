@@ -4,7 +4,7 @@
 import { execFile } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
@@ -26,7 +26,7 @@ const importTimeoutMs = isCI ? 30_000 : 10_000;
 const compileTimeoutMs = isCI ? 60_000 : 30_000;
 const setupTimeoutMs = isCI ? 300_000 : 120_000;
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
-const fixtureRoot = fileURLToPath(new URL("../../test/package-conformance/", import.meta.url));
+const conformanceRoot = fileURLToPath(new URL("../../test/package-conformance/", import.meta.url));
 const allowedRootFiles = new Set(["LICENSE", "README.md", "package.json"]);
 const implementationTestFile = /\.(?:test|spec)\.(?:d\.)?[cm]?[jt]sx?(?:\.map)?$/;
 const requiredFiles = [
@@ -124,14 +124,14 @@ describe("published package", () => {
   });
 
   /**
-   * Runs a committed consumer fixture against the installed tarball.
+   * Runs a consumer check or fixture against the installed tarball.
    *
-   * @param fixture - Committed consumer filename.
+   * @param fixture - Consumer file path relative to the conformance directory.
    * @param compiler - Whether this probe invokes TypeScript.
    */
-  async function checkFixture(fixture: string, compiler = false) {
-    const source = join(consumerRoot, fixture);
-    await copyFile(join(fixtureRoot, fixture), source);
+  async function checkConsumer(fixture: string, compiler = false) {
+    const source = join(consumerRoot, basename(fixture));
+    await copyFile(join(conformanceRoot, fixture), source);
     const command = compiler ? join(packageRoot, "node_modules", ".bin", "tsc") : "node";
     const args = compiler
       ? [
@@ -162,7 +162,7 @@ describe("published package", () => {
   it(
     "preserves baseline root and models runtime exports and categories",
     async () => {
-      await checkFixture("runtime-exports.mjs");
+      await checkConsumer("runtime-exports.mjs");
     },
     importTimeoutMs + 5_000,
   );
@@ -170,15 +170,15 @@ describe("published package", () => {
   it(
     "constructs representative baseline models through the public API",
     async () => {
-      await checkFixture("model-constructors.mjs");
+      await checkConsumer("fixtures/model-constructors.mjs");
     },
     importTimeoutMs + 5_000,
   );
 
-  it.each(["cronjob.ts", "token-review.ts"])(
+  it.each(["fixtures/cronjob.ts", "fixtures/token-review.ts"])(
     "compiles baseline consumer fixture %s",
     async fixture => {
-      await checkFixture(fixture, true);
+      await checkConsumer(fixture, true);
     },
     compileTimeoutMs + 5_000,
   );
