@@ -9,7 +9,7 @@ const peprExcellentExamplesPath = process.argv.shift(); // abs path to pepr-exce
 // ----- main ----- //
 
 // find examples
-const cmd = "npm exec -c pwd -ws";
+const cmd = "npm exec --workspaces --call=pwd";
 const stdout = execSync(cmd, { cwd: peprExcellentExamplesPath });
 const examples = stdout.toLocaleString().trim().split("\n");
 

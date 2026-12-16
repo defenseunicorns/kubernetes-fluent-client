@@ -55,7 +55,7 @@ describe("published package", () => {
       ["pack", "--ignore-scripts", "--json", "--pack-destination", packDestination],
       { cwd: packageRoot, encoding: "utf8", timeout: packTimeoutMs },
     );
-    [packResult] = JSON.parse(stdout) as PackResult[];
+    [packResult] = Object.values(JSON.parse(stdout)) as PackResult[];
     tarballPath = join(packDestination, packResult.filename);
 
     await mkdir(consumerRoot);
