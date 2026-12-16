@@ -102,6 +102,8 @@ describe("published package", () => {
           "--no-audit",
           "--no-fund",
           tarballPath,
+          // Keep the reference release independent of the candidate's dependencies.
+          "kfc-baseline@npm:kubernetes-fluent-client@3.12.8",
         ],
         { cwd: consumerRoot, encoding: "utf8", timeout: installTimeoutMs },
       );
@@ -130,12 +132,6 @@ describe("published package", () => {
   async function checkFixture(fixture: string, compiler = false) {
     const source = join(consumerRoot, fixture);
     await copyFile(join(fixtureRoot, fixture), source);
-    if (fixture === "runtime-exports.mjs") {
-      await copyFile(
-        join(fixtureRoot, "runtime-exports.json"),
-        join(consumerRoot, "runtime-exports.json"),
-      );
-    }
     const command = compiler ? join(packageRoot, "node_modules", ".bin", "tsc") : "node";
     const args = compiler
       ? [
