@@ -45,12 +45,6 @@ jobs:
           cache: "npm"
           cache-dependency-path: kubernetes-fluent-client
 
-      - name: Use npm 12.2.3
-        run: |
-          npm install --global npm@12.2.3 --engine-strict
-          node --version
-          npm --version
-
       - name: install kubernetes-fluent-client deps
         run: |
           cd "$KUBERNETES_FLUENT_CLIENT"
@@ -112,12 +106,6 @@ jobs:
           cache: "npm"
           cache-dependency-path: kubernetes-fluent-client
 
-      - name: Use npm 12.2.3
-        run: |
-          npm install --global npm@12.2.3 --engine-strict
-          node --version
-          npm --version
-
       - name: create matrix
         run: |
           matrix=$(
@@ -166,12 +154,6 @@ jobs:
           node-version: 24
           cache: "npm"
           cache-dependency-path: pepr-excellent-examples
-
-      - name: Use npm 12.2.3
-        run: |
-          npm install --global npm@12.2.3 --engine-strict
-          node --version
-          npm --version
 
       - name: install pepr-excellent-examples deps
         run: |

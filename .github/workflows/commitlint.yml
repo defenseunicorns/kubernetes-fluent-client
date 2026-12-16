@@ -31,12 +31,6 @@ jobs:
         with:
           node-version: 24
 
-      - name: Use npm 12.2.3
-        run: |
-          npm install --global npm@12.2.3 --engine-strict
-          node --version
-          npm --version
-
       - name: Install commitlint
         run: npm install --save-dev @commitlint/{config-conventional,cli}
 

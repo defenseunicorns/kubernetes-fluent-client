@@ -18,9 +18,7 @@ const importTimeoutMs = isCI ? 30_000 : 10_000;
 const consumerTimeoutMs = isCI ? 60_000 : 30_000;
 const compatibilityTimeoutMs = isCI ? 420_000 : 180_000;
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
-const { name: packageName, peerDependencies } = JSON.parse(
-  await readFile(join(packageRoot, "package.json"), "utf8"),
-);
+const { peerDependencies } = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
 const peerRanges: string[] = peerDependencies.vitest.split(" || ");
 const versions = peerRanges.flatMap(range => [range.slice(1), range]);
 
@@ -57,15 +55,17 @@ describe("published Vitest compatibility", () => {
 
   beforeAll(async () => {
     workspace = await mkdtemp(join(tmpdir(), "kfc-vitest-compat-"));
-    const packed = JSON.parse(
-      await run(
-        "npm",
-        ["pack", "--ignore-scripts", "--json", "--pack-destination", workspace],
-        packTimeoutMs,
-        packageRoot,
+    const [packed] = Object.values(
+      JSON.parse(
+        await run(
+          "npm",
+          ["pack", "--ignore-scripts", "--json", "--pack-destination", workspace],
+          packTimeoutMs,
+          packageRoot,
+        ),
       ),
-    ) as Record<string, { filename: string }>;
-    tarball = join(workspace, packed[packageName].filename);
+    ) as { filename: string }[];
+    tarball = join(workspace, packed.filename);
   }, packTimeoutMs + 5_000);
 
   afterAll(async () => {

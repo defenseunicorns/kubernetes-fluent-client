@@ -29,12 +29,6 @@ jobs:
         with:
           node-version: 24
 
-      - name: Use npm 12.2.3
-        run: |
-          npm install --global npm@12.2.3 --engine-strict
-          node --version
-          npm --version
-
       - name: "Checkout Repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Circular Dependency Check

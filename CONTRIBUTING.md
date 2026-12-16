@@ -25,18 +25,15 @@ Please follow our [Code of Conduct](./CODE_OF_CONDUCT.md) to maintain a respectf
 - **Repository**: [https://github.com/defenseunicorns/kubernetes-fluent-client/](https://github.com/defenseunicorns/kubernetes-fluent-client/)
 - **npm package**: [https://www.npmjs.com/package/kubernetes-fluent-client](https://www.npmjs.com/package/kubernetes-fluent-client)
 - **Library runtime**: Node `>=22.19.0`.
-- **Contributor toolchain**: npm `12.2.3` with Node `^22.22.2 || ^24.15.0 || >=26.0.0`.
-  Node 24 LTS is recommended.
+- **Contributor toolchain**: Node 24 LTS is recommended. Use the npm version bundled with Node,
+  matching CI's `actions/setup-node` configuration.
 
 ### Setup
 
 1. Fork the repository.
 2. Clone your fork locally: `git clone https://github.com/your-username/kubernetes-fluent-client.git`.
-3. Install the contributor npm version: `npm install --global npm@12.2.3 --engine-strict`.
-4. Install dependencies: `npm ci`.
-   Dependency install scripts are restricted to the reviewed versions in `allowScripts` in
-   `package.json`. Review new scripts with `npm install-scripts ls` before approving them.
-5. Create a new branch for your feature or fix: `git checkout -b my-feature-branch`.
+3. Install dependencies: `npm ci`.
+4. Create a new branch for your feature or fix: `git checkout -b my-feature-branch`.
 
 ## Submitting a Pull Request
 

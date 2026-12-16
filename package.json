@@ -165,9 +165,5 @@
   },
   "engines": {
     "node": ">=22.19.0"
-  },
-  "allowScripts": {
-    "esbuild@0.28.1": true,
-    "fsevents@2.3.3": true
   }
 }
