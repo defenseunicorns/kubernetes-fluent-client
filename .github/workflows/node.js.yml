@@ -28,6 +28,12 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Use npm 12.2.3
+        run: |
+          npm install --global npm@12.2.3 --engine-strict
+          node --version
+          npm --version
+
       - run: npm ci
 
       - name: Lint package.json
@@ -53,9 +59,11 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
-      # npm 10 crashes while resolving the package test's optional Vitest peers.
-      - name: Use npm 11.19.0
-        run: npm install --global npm@11.19.0
+      - name: Use npm 12.2.3
+        run: |
+          npm install --global npm@12.2.3 --engine-strict
+          node --version
+          npm --version
 
       - name: Install dependencies
         run: npm ci
@@ -81,9 +89,11 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
-      # npm 10 crashes while resolving the package test's optional Vitest peers.
-      - name: Use npm 11.19.0
-        run: npm install --global npm@11.19.0
+      - name: Use npm 12.2.3
+        run: |
+          npm install --global npm@12.2.3 --engine-strict
+          node --version
+          npm --version
 
       - name: Install dependencies
         run: npm ci
