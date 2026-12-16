@@ -52,7 +52,7 @@ export default [
       "**/dist",
       "**/__mocks__",
       // Consumer fixtures are typechecked against the installed tarball, outside this project.
-      "test/package-conformance/*.ts",
+      "test/package-conformance/fixtures/*.ts",
       ".github/workflows/matrix.js",
       "**/e2e/crds/**",
     ],
