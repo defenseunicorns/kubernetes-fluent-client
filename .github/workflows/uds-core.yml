@@ -33,12 +33,11 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Install npm
-        env:
-          NPM_TOOLCHAIN_MANIFEST: ${{ github.workspace }}/.github/npm/package.json
+      - name: Use npm 12.2.3
         run: |
-          npm_version="$(node --print 'require(process.env.NPM_TOOLCHAIN_MANIFEST).devDependencies.npm')"
-          npm install --global "npm@$npm_version" --engine-strict
+          npm install --global npm@12.2.3 --engine-strict
+          node --version
+          npm --version
 
       - name: Install dependencies
         run: npm ci
@@ -70,11 +69,6 @@ jobs:
           name: kubernetes-fluent-client-package
           path: ${{ github.workspace }}
 
-      - name: Checkout npm toolchain
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: kubernetes-fluent-client
-
       - name: Checkout UDS Core
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,12 +80,11 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install npm
-        env:
-          NPM_TOOLCHAIN_MANIFEST: ${{ github.workspace }}/kubernetes-fluent-client/.github/npm/package.json
+      - name: Use npm 12.2.3
         run: |
-          npm_version="$(node --print 'require(process.env.NPM_TOOLCHAIN_MANIFEST).devDependencies.npm')"
-          npm install --global "npm@$npm_version" --engine-strict
+          npm install --global npm@12.2.3 --engine-strict
+          node --version
+          npm --version
 
       - name: Install UDS CLI
         uses: defenseunicorns/setup-uds@d6add59d4c2ca789ed7c92741e91bd340b4e950b # v1.0.2

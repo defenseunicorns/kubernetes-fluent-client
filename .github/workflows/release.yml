@@ -63,12 +63,11 @@ jobs:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
 
-      - name: Install npm
-        env:
-          NPM_TOOLCHAIN_MANIFEST: ${{ github.workspace }}/.github/npm/package.json
+      - name: Use npm 12.2.3
         run: |
-          npm_version="$(node --print 'require(process.env.NPM_TOOLCHAIN_MANIFEST).devDependencies.npm')"
-          npm install --global "npm@$npm_version" --engine-strict
+          npm install --global npm@12.2.3 --engine-strict
+          node --version
+          npm --version
 
       - name: Set Version
         env:
