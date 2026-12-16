@@ -19,7 +19,7 @@ Consumer compilation is tested with TypeScript **5.7.3** (the minimum tested ver
 npm install --save-dev @types/ws
 ```
 
-The compatibility suite records this third-party diagnostic separately and checks the complete consumer with the missing typings supplied; it does not use `skipLibCheck`.
+The compatibility suite supplies these typings and requires every consumer compiler to succeed without `skipLibCheck`.
 
 ### Kubernetes integration testing
 
