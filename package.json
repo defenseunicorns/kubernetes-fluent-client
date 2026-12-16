@@ -121,12 +121,12 @@
   "dependencies": {
     "@kubernetes/client-node": "1.4.0",
     "http-status-codes": "2.3.0",
-    "js-yaml": "5.5.0",
+    "js-yaml": "5.5.1",
     "node-fetch": "2.7.0",
     "quicktype-core": "26.0.0",
     "tsx": "4.23.15",
-    "undici": "8.14.0",
-    "yargs": "18.2.0"
+    "undici": "8.14.1",
+    "yargs": "18.2.1"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
@@ -144,12 +144,12 @@
     "@vitest/coverage-v8": "5.1.2",
     "command-line-args": "6.0.2",
     "eslint": "10.16.0",
-    "eslint-plugin-jsdoc": "65.6.3",
+    "eslint-plugin-jsdoc": "65.7.5",
     "globals": "17.15.0",
     "husky": "9.1.7",
-    "lint-staged": "17.6.3",
+    "lint-staged": "17.7.0",
     "npm-package-json-lint": "11.4.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vitest": "5.1.2"
   },
