@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026-Present The Kubernetes Fluent Client Authors
 
-// Deliberate maintenance tool; never called by tests. See doc/public-api-conformance.md.
+// Capture an installed, packed release only after reviewing its compatibility changes.
+// Tests read the committed baseline and never invoke this tool.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
