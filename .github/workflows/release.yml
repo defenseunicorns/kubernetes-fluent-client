@@ -63,6 +63,12 @@ jobs:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
 
+      - name: Use npm 12.2.3
+        run: |
+          npm install --global npm@12.2.3 --engine-strict
+          node --version
+          npm --version
+
       - name: Set Version
         env:
           RELEASE_VERSION: ${{ needs.tag-new-version.outputs.release_version }}

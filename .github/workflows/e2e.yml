@@ -36,6 +36,12 @@ jobs:
           cache: "npm"
           cache-dependency-path: kubernetes-fluent-client
 
+      - name: Use npm 12.2.3
+        run: |
+          npm install --global npm@12.2.3 --engine-strict
+          node --version
+          npm --version
+
       - name: install kubernetes-fluent-client deps
         run: |
           cd "$KFC"
