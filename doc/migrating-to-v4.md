@@ -41,7 +41,7 @@ validate requests.
 ## Removed model exports
 
 All names below are members of KFC's `models` namespace. Families include the listed
-suffixes; each removed name is recorded in `release-compatibility.json`.
+suffixes.
 
 | Removed exports                                                  | Migration target                                                                                  |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |

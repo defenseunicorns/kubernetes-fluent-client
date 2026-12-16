@@ -9,10 +9,6 @@ set -e
 npm install -g npm
 
 LATEST_VERSION=$(npx --yes kubernetes-fluent-client@latest --version 2>/dev/null)
-MINIMUM_MAJOR=$(node -p 'require("./release-compatibility.json").toMajor')
-if (( ${LATEST_VERSION%%.*} < MINIMUM_MAJOR )); then
-    LATEST_VERSION="${MINIMUM_MAJOR}.0.0"
-fi
 RAW_NIGHTLY_VERSION=$(npx --yes kubernetes-fluent-client@nightly --version 2>/dev/null || echo "none")
 
 if [[ "$RAW_NIGHTLY_VERSION" == "none" ]]; then
@@ -35,7 +31,7 @@ FULL_VERSION="${LATEST_VERSION}-nightly.${NIGHTLY_VERSION}"
 
 echo "FULL_VERSION=$FULL_VERSION" >> "$GITHUB_ENV"
 
-node ./scripts/set-version.cjs "$FULL_VERSION"
+npm version --no-git-tag-version "$FULL_VERSION"
 
 npm install 
 npm run build

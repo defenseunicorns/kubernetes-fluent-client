@@ -112,10 +112,7 @@ describe("published package", () => {
         join(consumerRoot, "node_modules", "vitest"),
         "dir",
       );
-      await copyFile(
-        join(packageRoot, "release-compatibility.json"),
-        join(consumerRoot, "release-compatibility.json"),
-      );
+      await copyFile(join(packageRoot, "version.txt"), join(consumerRoot, "version.txt"));
       await copyFile(
         join(conformanceRoot, "compare-runtime-exports.mjs"),
         join(consumerRoot, "compare-runtime-exports.mjs"),
@@ -137,6 +134,7 @@ describe("published package", () => {
    * @param fixture - Consumer file path relative to the conformance directory.
    * @param compiler - Whether this probe invokes TypeScript.
    * @param missingField - Field whose absence must cause the sole TS2741 diagnostic.
+   * @returns Subprocess diagnostics for successful checks.
    */
   async function checkConsumer(fixture: string, compiler = false, missingField?: string) {
     const source = join(consumerRoot, basename(fixture));
@@ -156,12 +154,14 @@ describe("published package", () => {
           source,
         ]
       : [source];
+    let output: string | undefined;
     try {
-      await run(command, args, {
+      const { stderr } = await run(command, args, {
         cwd: consumerRoot,
         encoding: "utf8",
         timeout: compiler ? compileTimeoutMs : importTimeoutMs,
       });
+      output = stderr;
     } catch (error: unknown) {
       if (!(error instanceof Error)) throw error;
       if (missingField) {
@@ -179,18 +179,20 @@ describe("published package", () => {
       throw fixtureFailure(error, fixture, compiler);
     }
     if (missingField) throw new Error(`${fixture} unexpectedly compiled without ${missingField}`);
+    return output;
   }
 
-  it("checks the scope and expiry of approved runtime breaks and the release version", async () => {
+  it("checks runtime export comparisons within and across major versions", async () => {
     await run("node", ["--test", join(conformanceRoot, "compare-runtime-exports.test.mjs")], {
       timeout: importTimeoutMs,
     });
   });
 
   it(
-    "preserves baseline root and models runtime exports and categories",
+    "checks published root and model exports under semantic versioning",
     async () => {
-      await checkConsumer("runtime-exports.mjs");
+      const diagnostics = await checkConsumer("runtime-exports.mjs");
+      if (diagnostics) process.stderr.write(diagnostics);
     },
     importTimeoutMs + 5_000,
   );

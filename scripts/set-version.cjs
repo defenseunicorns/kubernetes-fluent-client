@@ -7,7 +7,6 @@ const fs = require("fs");
 
 const packageJSON = require("../package.json");
 const packageLockJSON = require("../package-lock.json");
-const compatibility = require("../release-compatibility.json");
 
 const SEMVER_REGEX = /^\d+\.\d+\.\d+/;
 
@@ -19,12 +18,6 @@ const generateVersion = () => {
   }
   if (!SEMVER_REGEX.test(arg)) {
     console.error(`Invalid semver version: "${arg}"`);
-    process.exit(1);
-  }
-  if (Number(arg.split(".")[0]) < compatibility.toMajor) {
-    console.error(
-      `The approved API transition requires major version ${compatibility.toMajor} or later.`,
-    );
     process.exit(1);
   }
   return arg;

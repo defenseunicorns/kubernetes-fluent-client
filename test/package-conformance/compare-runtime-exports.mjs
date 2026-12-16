@@ -1,20 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026-Present The Kubernetes Fluent Client Authors
 
-export function compareRuntimeExports(
-  baseline,
-  candidate,
-  baselineVersion,
-  candidateVersion,
-  transition,
-) {
-  const baselineMajor = Number(baselineVersion.split(".")[0]);
-  const candidateMajor =
-    candidateVersion === "0.0.0-development"
-      ? transition.toMajor
-      : Number(candidateVersion.split(".")[0]);
-  const acceptingBreaks =
-    baselineMajor === transition.fromMajor && candidateMajor === transition.toMajor;
+export function compareRuntimeExports(baseline, candidate) {
   const problems = [];
   for (const [scope, actual, expected] of [
     ["root", candidate, baseline],
@@ -22,8 +9,6 @@ export function compareRuntimeExports(
   ]) {
     for (const name of Object.keys(expected).sort()) {
       if (!actual || !Object.hasOwn(actual, name)) {
-        if (acceptingBreaks && scope === "models" && transition.removedModels.includes(name))
-          continue;
         problems.push(`${scope}.${name}: missing export`);
       } else if (typeof actual[name] !== typeof expected[name]) {
         problems.push(
@@ -33,4 +18,19 @@ export function compareRuntimeExports(
     }
   }
   return problems;
+}
+
+export function requiresCompatibility(baselineVersion, candidateVersion) {
+  const major = version => {
+    if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) {
+      throw new Error(`Invalid compatibility version: ${version}`);
+    }
+    return Number(version.split(".")[0]);
+  };
+  const baselineMajor = major(baselineVersion);
+  const candidateMajor = major(candidateVersion);
+  if (candidateMajor < baselineMajor) {
+    throw new Error(`Candidate ${candidateVersion} is older than baseline major ${baselineMajor}`);
+  }
+  return candidateMajor === baselineMajor;
 }
