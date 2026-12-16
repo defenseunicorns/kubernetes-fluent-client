@@ -3,6 +3,8 @@
 
 import { models } from "kubernetes-fluent-client";
 
-// Consumers could configure audiences before supplying a token.
-const review: models.V1TokenReviewSpec = { audiences: ["kubernetes"] };
+const review: models.V1TokenReviewSpec = {
+  audiences: ["kubernetes"],
+  token: "example-token",
+};
 void review;

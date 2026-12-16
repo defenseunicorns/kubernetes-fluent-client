@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2023-Present The Kubernetes Fluent Client Authors
 
-import { KubeConfig, PatchStrategy } from "@kubernetes/client-node";
-import { RequestInit } from "node-fetch";
+import { HttpMethod, KubeConfig, PatchStrategy, RequestContext } from "@kubernetes/client-node";
 import { URL } from "url";
-import { Agent, Dispatcher } from "undici";
-import { Agent as httpsAgent } from "https";
+import { getGlobalDispatcher } from "undici";
 import { fetch } from "../fetch.js";
 import { modelToGroupVersionKind } from "../kinds.js";
 import { GenericClass } from "../types.js";
@@ -44,34 +42,6 @@ export async function getHeaders(token?: string | null): Promise<Record<string, 
 }
 
 /**
- * Get the agent for a request
- *
- * @param opts - the request options from node-fetch
- * @returns the agent for undici
- */
-export function getHTTPSAgent(opts: RequestInit): Dispatcher | undefined {
-  // In cluster there will be agent - testing or dev no
-  const agentOptions =
-    opts.agent instanceof httpsAgent
-      ? {
-          ca: opts.agent.options.ca,
-          cert: opts.agent.options.cert,
-          key: opts.agent.options.key,
-        }
-      : {
-          ca: undefined,
-          cert: undefined,
-          key: undefined,
-        };
-
-  return new Agent({
-    keepAliveMaxTimeout: 600000,
-    keepAliveTimeout: 600000,
-    bodyTimeout: 0,
-    connect: agentOptions,
-  });
-}
-/**
  * Read the serviceAccount Token
  *
  * @returns token or null
@@ -92,6 +62,7 @@ export async function getToken(): Promise<string | null> {
  * @param excludeName - (optional) exclude the name from the path
  * @returns the path to the resource
  */
+// eslint-disable-next-line complexity
 export function pathBuilder<T extends GenericClass>(
   serverUrl: string,
   model: T,
@@ -157,11 +128,6 @@ export function pathBuilder<T extends GenericClass>(
 /**
  * Sets up the kubeconfig and https agent for a request
  *
- * A few notes:
- * - The kubeconfig is loaded from the default location, and can check for in-cluster config
- * - We have to create an agent to handle the TLS connection (for the custom CA + mTLS in some cases)
- * - The K8s lib uses request instead of node-fetch today so the object is slightly different
- *
  * @param method - the HTTP method to use
  * @returns the fetch options and server URL
  */
@@ -174,26 +140,20 @@ export async function k8sCfg(method: FetchMethods): K8sConfigPromise {
     throw new Error("No currently active cluster");
   }
 
-  // Get TLS Options
-  const opts = await kubeConfig.applyToFetchOptions({});
+  const context = new RequestContext(cluster.server, HttpMethod.GET);
+  await kubeConfig.applySecurityAuthentication(context);
 
-  // Extract the headers from the options object
-  const symbols = Object.getOwnPropertySymbols(opts.headers);
-  const headersMap = symbols
-    .map(symbol => Object.getOwnPropertyDescriptor(opts.headers, symbol)?.value)
-    .find(value => typeof value === "object" && value !== null) as
-    | Record<string, string[]>
-    | undefined;
-
-  // Extract the Authorization header
-  const extractedHeaders: Record<string, string | undefined> = {
-    Authorization: headersMap?.["Authorization"]?.[0]?.split(" ")[1],
-  };
-
+  const headers = context.getHeaders();
   const undiciRequestUnit = {
-    headers: await getHeaders(extractedHeaders["Authorization"]),
+    headers: {
+      ...(await getHeaders()),
+      ...headers,
+    },
     method,
-    dispatcher: getHTTPSAgent(opts),
+    // Watches may be quiet longer than undici's default five-minute body timeout.
+    dispatcher: (context.getDispatcher() ?? getGlobalDispatcher()).compose(
+      dispatch => (options, handler) => dispatch({ ...options, bodyTimeout: 0 }, handler),
+    ),
   };
   return { opts: undiciRequestUnit, serverUrl: cluster.server };
 }
@@ -351,6 +311,7 @@ export async function k8sExec<T extends GenericClass, K>(
  * @returns The modified URL path with the subresource appended, or the urlPath if no subresource is configured.
  * @throws {Error} if the kind is not supported for proxy configuration.
  */
+// eslint-disable-next-line complexity
 export function handleSubResourceConfig(
   kind: string,
   urlPath: string,

@@ -1,21 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2023-Present The Kubernetes Fluent Client Authors
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PatchStrategy, KubeConfig } from "@kubernetes/client-node";
 import * as fs from "fs";
-import { RequestInit } from "node-fetch";
 import { fetch } from "../fetch.js";
-import { Headers } from "undici";
+import { Headers, MockAgent } from "undici";
 import { RegisterKind } from "../kinds.js";
 import { GenericClass } from "../types.js";
 import { ClusterRole, Ingress, Pod } from "../upstream.js";
 import { FetchMethods, Filters } from "./shared-types.js";
-import type { RequestOptions } from "https";
 import {
+  k8sCfg,
   k8sExec,
   pathBuilder,
-  getHTTPSAgent,
   getHeaders,
   getToken,
   handleSubResourceConfig,
@@ -34,22 +32,86 @@ beforeEach(() => {
     skipTLSVerify: true,
   });
 
-  vi.spyOn(KubeConfig.prototype, "applyToFetchOptions").mockImplementation(
-    async (opts: RequestOptions): Promise<RequestInit> => {
-      const safeHeaders: HeadersInit = {
-        ...((opts.headers as Record<string, string>) ?? {}),
-        Authorization: "Bearer fake-token",
-        "Content-Type": "application/json",
-        "User-Agent": "kubernetes-fluent-client",
-      };
-
-      return {
-        // Only preserve expected Fetch API keys
-        method: opts.method,
-        headers: safeHeaders,
-      };
+  vi.spyOn(KubeConfig.prototype, "applySecurityAuthentication").mockImplementation(
+    async context => {
+      context.setHeaderParam("Authorization", "Bearer fake-token");
     },
   );
+});
+
+describe("k8sCfg", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(KubeConfig.prototype, "loadFromDefault").mockImplementation(function (
+      this: KubeConfig,
+    ) {
+      this.loadFromOptions({
+        clusters: [{ name: "test", server: "https://k8s.local" }],
+        users: [{ name: "test", token: "configured-token" }],
+        contexts: [{ name: "test", cluster: "test", user: "test" }],
+        currentContext: "test",
+      });
+    });
+    vi.spyOn(fs.promises, "readFile").mockResolvedValue("service-account-token");
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("uses configured bearer authentication and the requested method", async () => {
+    const { opts, serverUrl } = await k8sCfg(FetchMethods.POST);
+    expect(serverUrl).toBe("https://k8s.local");
+    expect(opts.method).toBe("POST");
+    expect(opts.headers).toMatchObject({
+      Authorization: "Bearer configured-token",
+      "Content-Type": "application/json",
+      "User-Agent": "kubernetes-fluent-client",
+    });
+  });
+
+  it("preserves basic authentication and impersonation headers", async () => {
+    vi.spyOn(KubeConfig.prototype, "getCurrentUser").mockReturnValue({
+      name: "test",
+      username: "alice",
+      password: "secret",
+      impersonateUser: "bob",
+    });
+    const { opts } = await k8sCfg(FetchMethods.GET);
+    expect(opts.headers).toMatchObject({
+      Authorization: `Basic ${Buffer.from("alice:secret").toString("base64")}`,
+      "Impersonate-User": "bob",
+    });
+  });
+
+  it("falls back to the service account token when no authentication is configured", async () => {
+    vi.spyOn(KubeConfig.prototype, "getCurrentUser").mockReturnValue(null);
+    const { opts } = await k8sCfg(FetchMethods.GET);
+    expect(opts.headers).toMatchObject({ Authorization: "Bearer service-account-token" });
+  });
+
+  it("uses the authenticated dispatcher without a body timeout", async () => {
+    const dispatcher = new MockAgent();
+    vi.spyOn(KubeConfig.prototype, "applySecurityAuthentication").mockImplementation(
+      async context => {
+        context.setDispatcher(dispatcher);
+        context.setHeaderParam("Authorization", "Bearer exec-token");
+      },
+    );
+    const dispatch = vi.spyOn(dispatcher, "dispatch").mockReturnValue(true);
+    try {
+      const { opts } = await k8sCfg(FetchMethods.GET);
+      const handler = {};
+      opts.dispatcher?.dispatch({ origin: "https://k8s.local", path: "/", method: "GET" }, handler);
+      expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ bodyTimeout: 0 }), handler);
+      expect(opts.headers).toMatchObject({ Authorization: "Bearer exec-token" });
+    } finally {
+      await dispatcher.close();
+    }
+  });
+
+  it("rejects a kubeconfig without an active cluster", async () => {
+    vi.spyOn(KubeConfig.prototype, "getCurrentCluster").mockReturnValue(null);
+    await expect(k8sCfg(FetchMethods.GET)).rejects.toThrow("No currently active cluster");
+  });
 });
 
 describe("prepareRequestOptions", () => {
@@ -121,22 +183,6 @@ describe("getToken", () => {
     const result = await getToken();
     expect(result).toEqual(token);
     vi.restoreAllMocks();
-  });
-});
-describe("getHTTPSAgent", () => {
-  it("should return an agent for undici with correct options", () => {
-    const opts = {
-      agent: {
-        options: {
-          ca: "ca",
-          cert: "cert",
-          key: "key",
-        },
-      },
-    } as unknown as RequestInit;
-
-    const agent = getHTTPSAgent(opts);
-    expect(agent).toBeDefined();
   });
 });
 describe("getHeaders", () => {
