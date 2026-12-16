@@ -98,12 +98,12 @@ describe("published package", () => {
           "install",
           "--ignore-scripts",
           "--package-lock=false",
-          "--prefer-offline",
+          "--prefer-online",
           "--no-audit",
           "--no-fund",
           tarballPath,
-          // Keep the reference release independent of the candidate's dependencies.
-          "kfc-baseline@npm:kubernetes-fluent-client@3.12.8",
+          // Compare the unreleased candidate with the latest published release.
+          "kfc-baseline@npm:kubernetes-fluent-client@latest",
         ],
         { cwd: consumerRoot, encoding: "utf8", timeout: installTimeoutMs },
       );
