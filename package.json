@@ -71,7 +71,7 @@
   },
   "type": "module",
   "scripts": {
-    "build": "tsc && npm pack",
+    "build": "node node_modules/@typescript/native/bin/tsc && npm pack",
     "format:check": "eslint --max-warnings 37 src e2e && prettier . --check",
     "format:check:changed": "bash scripts/format-changed.sh",
     "format:fix": "eslint --fix src e2e && prettier . --write",
@@ -138,8 +138,9 @@
     "@types/urijs": "1.19.26",
     "@types/ws": "8.18.2",
     "@types/yargs": "17.0.35",
-    "@typescript-eslint/eslint-plugin": "8.74.0",
-    "@typescript-eslint/parser": "8.74.0",
+    "@typescript-eslint/eslint-plugin": "8.76.0",
+    "@typescript-eslint/parser": "8.76.0",
+    "@typescript/native": "npm:typescript@7.1.1-rc",
     "@vitest/coverage-v8": "5.1.2",
     "command-line-args": "6.0.2",
     "eslint": "10.16.0",
@@ -149,7 +150,7 @@
     "lint-staged": "17.6.3",
     "npm-package-json-lint": "11.4.0",
     "prettier": "3.10.1",
-    "typescript": "7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "vitest": "5.1.2"
   },
   "peerDependencies": {

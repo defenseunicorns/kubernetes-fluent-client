@@ -113,7 +113,7 @@ describe("TypeScript array compatibility", () => {
       );
       await promisify(execFile)(
         process.execPath,
-        [fileURLToPath(new URL("../node_modules/typescript/bin/tsc", import.meta.url))],
+        [fileURLToPath(new URL("../node_modules/@typescript/native/bin/tsc", import.meta.url))],
         { cwd: workspace, timeout: 8_000 },
       );
     } finally {

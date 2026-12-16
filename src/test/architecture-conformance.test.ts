@@ -47,11 +47,34 @@ describe("test-helper architecture boundaries", () => {
     "$name",
     async ({ code, filePath, restricted }) => {
       const [result] = await eslint.lintText(code, { filePath });
+      expect(result.fatalErrorCount).toBe(0);
       const hasRestrictedImport = result.messages.some(
         message => message.ruleId === "no-restricted-imports" && message.severity === 2,
       );
 
       expect(hasRestrictedImport).toBe(restricted);
+    },
+    15_000,
+  );
+});
+
+describe("native TypeScript typed linting", () => {
+  it.each([
+    { expression: "run();", floating: true },
+    { expression: "void run();", floating: false },
+  ])(
+    "checks $expression using project type information",
+    async ({ expression, floating }) => {
+      const [result] = await eslint.lintText(
+        `const run = () => Promise.resolve(1); ${expression}`,
+        { filePath: "src/fluent/index.ts" },
+      );
+      expect(result.fatalErrorCount).toBe(0);
+      expect(
+        result.messages.some(
+          message => message.ruleId === "@typescript-eslint/no-floating-promises",
+        ),
+      ).toBe(floating);
     },
     15_000,
   );

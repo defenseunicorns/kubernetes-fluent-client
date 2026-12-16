@@ -23,7 +23,7 @@ export default [
       parser: tsParser,
       parserOptions: {
         projectService: {
-          allowDefaultProject: ["eslint.config.mjs"],
+          EXPERIMENTAL_backend: "tsgo",
         },
         tsconfigRootDir: __dirname,
         sourceType: "module",
