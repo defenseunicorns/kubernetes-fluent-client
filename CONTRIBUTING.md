@@ -44,7 +44,7 @@ Please follow our [Code of Conduct](./CODE_OF_CONDUCT.md) to maintain a respectf
 ### PR Requirements
 
 - PRs must be against the `main` branch.
-- PRs must pass CI checks. Require both `test (22)`, `test (24)`, `test (26)` and `conformance (22)`, `conformance (24)`, `conformance (26)` in branch protection so either suite blocks merging independently.
+- PRs must pass CI checks. Require `test (24)`, `test (26)`, `conformance (24)`, `conformance (26)`, `e2e / e2e (24)`, and `e2e / e2e (26)` in branch protection so each suite blocks merging independently.
 - Ensure all commits in your PR are signed.
 - PRs should have a related issue, except for trivial fixes.
 
