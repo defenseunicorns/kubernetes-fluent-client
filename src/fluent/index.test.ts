@@ -50,23 +50,24 @@ const generateFakePodManagedFields = (manager: string) => {
     },
   ];
 };
+
+const fakeResource = {
+  metadata: {
+    name: "fake",
+    namespace: "default",
+    managedFields: generateFakePodManagedFields("pepr"),
+  },
+};
+
+const mockedKubeCfg = vi.mocked(k8sCfg);
+const mockedKubeExec = vi.mocked(k8sExec).mockResolvedValue(fakeResource);
+
+beforeEach(() => {
+  // Clear all instances and calls to constructor and all methods:
+  mockedKubeExec.mockClear();
+});
+
 describe("Kube", () => {
-  const fakeResource = {
-    metadata: {
-      name: "fake",
-      namespace: "default",
-      managedFields: generateFakePodManagedFields("pepr"),
-    },
-  };
-
-  const mockedKubeCfg = vi.mocked(k8sCfg);
-  const mockedKubeExec = vi.mocked(k8sExec).mockResolvedValue(fakeResource);
-
-  beforeEach(() => {
-    // Clear all instances and calls to constructor and all methods:
-    mockedKubeExec.mockClear();
-  });
-
   it("should create a resource", async () => {
     const result = await K8s(Pod).Create(fakeResource);
 
@@ -275,7 +276,9 @@ describe("Kube", () => {
       expect.objectContaining({ status: 500 }),
     );
   });
+});
 
+describe("Raw requests and resource helpers", () => {
   it("should create a raw api request", async () => {
     const dispatcher = new Agent();
     mockedKubeCfg.mockReturnValue(

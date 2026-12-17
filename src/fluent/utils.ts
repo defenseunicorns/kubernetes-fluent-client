@@ -131,6 +131,11 @@ export function pathBuilder<T extends GenericClass>(
   // Generate the URL object
   const url = new URL(path, serverUrl);
 
+  addSelectors(url, filters);
+  return url;
+}
+
+const addSelectors = (url: URL, filters: Filters) => {
   // Add field selectors to the query params
   if (filters.fields) {
     const fieldSelector = Object.entries(filters.fields)
@@ -150,9 +155,7 @@ export function pathBuilder<T extends GenericClass>(
 
     url.searchParams.set("labelSelector", labelSelector);
   }
-
-  return url;
-}
+};
 
 /**
  * Sets up the kubeconfig and https agent for a request
@@ -359,7 +362,7 @@ export function handleSubResourceConfig(
   subResourceConfig?: SubResourceConfig,
 ): string {
   if (subResourceConfig && subResourceConfig.ProxyConfig) {
-    if (kind !== "V1Pod" && kind !== "V1Service" && kind !== "V1Node") {
+    if (!["V1Pod", "V1Service", "V1Node"].includes(kind)) {
       throw new Error("Proxy is only supported for Pod, Service, and Node resources");
     }
     if (!subResourceConfig.ProxyConfig.port) {
@@ -370,7 +373,7 @@ export function handleSubResourceConfig(
   }
 
   if (subResourceConfig && subResourceConfig.ScaleConfig) {
-    if (kind !== "V1Deployment" && kind !== "V1ReplicaSet" && kind !== "V1StatefulSet") {
+    if (!["V1Deployment", "V1ReplicaSet", "V1StatefulSet"].includes(kind)) {
       throw new Error(
         "Scale is only supported for Deployment, ReplicaSet, and StatefulSet resources",
       );
