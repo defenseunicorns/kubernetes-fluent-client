@@ -131,6 +131,11 @@ export function pathBuilder<T extends GenericClass>(
   // Generate the URL object
   const url = new URL(path, serverUrl);
 
+  addSelectors(url, filters);
+  return url;
+}
+
+const addSelectors = (url: URL, filters: Filters) => {
   // Add field selectors to the query params
   if (filters.fields) {
     const fieldSelector = Object.entries(filters.fields)
@@ -150,9 +155,7 @@ export function pathBuilder<T extends GenericClass>(
 
     url.searchParams.set("labelSelector", labelSelector);
   }
-
-  return url;
-}
+};
 
 /**
  * Sets up the kubeconfig and https agent for a request
@@ -182,8 +185,7 @@ export async function k8sCfg(method: FetchMethods): K8sConfigPromise {
   const headersMap = symbols
     .map(symbol => Object.getOwnPropertyDescriptor(opts.headers, symbol)?.value)
     .find(value => typeof value === "object" && value !== null) as
-    | Record<string, string[]>
-    | undefined;
+    Record<string, string[]> | undefined;
 
   // Extract the Authorization header
   const extractedHeaders: Record<string, string | undefined> = {
@@ -328,7 +330,10 @@ export async function k8sExec<T extends GenericClass, K>(
     opts.body = JSON.stringify(methodPayload.payload);
   }
 
-  const resp = await fetch<K>(url, opts);
+  // k8sCfg creates a private dispatcher per request. Preserve the API result if cleanup fails.
+  const resp = await fetch<K>(url, opts).finally(() =>
+    opts.dispatcher?.close().catch(() => undefined),
+  );
 
   if (resp.ok) {
     return resp.data;
@@ -357,7 +362,7 @@ export function handleSubResourceConfig(
   subResourceConfig?: SubResourceConfig,
 ): string {
   if (subResourceConfig && subResourceConfig.ProxyConfig) {
-    if (kind !== "V1Pod" && kind !== "V1Service" && kind !== "V1Node") {
+    if (!["V1Pod", "V1Service", "V1Node"].includes(kind)) {
       throw new Error("Proxy is only supported for Pod, Service, and Node resources");
     }
     if (!subResourceConfig.ProxyConfig.port) {
@@ -368,7 +373,7 @@ export function handleSubResourceConfig(
   }
 
   if (subResourceConfig && subResourceConfig.ScaleConfig) {
-    if (kind !== "V1Deployment" && kind !== "V1ReplicaSet" && kind !== "V1StatefulSet") {
+    if (!["V1Deployment", "V1ReplicaSet", "V1StatefulSet"].includes(kind)) {
       throw new Error(
         "Scale is only supported for Deployment, ReplicaSet, and StatefulSet resources",
       );

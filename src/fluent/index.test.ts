@@ -7,7 +7,7 @@ import { Operation } from "./types.js";
 import { KubernetesObject } from "@kubernetes/client-node";
 import { K8s, removeControllerFields, updateFinalizersOrSkip } from "./index.js";
 import { fetch } from "../fetch.js";
-import { Headers } from "undici";
+import { Agent, Headers } from "undici";
 import { Pod } from "../upstream.js";
 import { k8sCfg, k8sExec } from "./utils.js";
 
@@ -50,23 +50,24 @@ const generateFakePodManagedFields = (manager: string) => {
     },
   ];
 };
+
+const fakeResource = {
+  metadata: {
+    name: "fake",
+    namespace: "default",
+    managedFields: generateFakePodManagedFields("pepr"),
+  },
+};
+
+const mockedKubeCfg = vi.mocked(k8sCfg);
+const mockedKubeExec = vi.mocked(k8sExec).mockResolvedValue(fakeResource);
+
+beforeEach(() => {
+  // Clear all instances and calls to constructor and all methods:
+  mockedKubeExec.mockClear();
+});
+
 describe("Kube", () => {
-  const fakeResource = {
-    metadata: {
-      name: "fake",
-      namespace: "default",
-      managedFields: generateFakePodManagedFields("pepr"),
-    },
-  };
-
-  const mockedKubeCfg = vi.mocked(k8sCfg);
-  const mockedKubeExec = vi.mocked(k8sExec).mockResolvedValue(fakeResource);
-
-  beforeEach(() => {
-    // Clear all instances and calls to constructor and all methods:
-    mockedKubeExec.mockClear();
-  });
-
   it("should create a resource", async () => {
     const result = await K8s(Pod).Create(fakeResource);
 
@@ -275,16 +276,21 @@ describe("Kube", () => {
       expect.objectContaining({ status: 500 }),
     );
   });
+});
 
-  it("should create a raw api request", async () => {
-    mockedKubeCfg.mockReturnValue(
-      new Promise(r =>
-        r({
-          serverUrl: "https://localhost:8080",
-          opts: {},
-        }),
-      ),
-    );
+describe("Raw requests and resource helpers", () => {
+  it.each([
+    { status: 200, rejectClose: false },
+    { status: 404, rejectClose: false },
+    { status: 200, rejectClose: true },
+    { status: 404, rejectClose: true },
+  ])("Raw HTTP $status with rejectClose=$rejectClose", async ({ status, rejectClose }) => {
+    const dispatcher = new Agent();
+    if (rejectClose) vi.spyOn(dispatcher, "close").mockRejectedValueOnce(new Error("close failed"));
+    mockedKubeCfg.mockResolvedValueOnce({
+      serverUrl: "https://localhost:8080",
+      opts: { dispatcher },
+    });
     const mockResp = {
       kind: "APIVersions",
       versions: ["v1"],
@@ -295,17 +301,21 @@ describe("Kube", () => {
       ],
     };
 
-    vi.mocked(fetch).mockResolvedValue({
-      ok: true,
-      data: mockResp,
-      status: 200,
-      statusText: "OK",
+    const response = {
+      ok: status === 200,
+      data: status === 200 ? mockResp : null,
+      status,
+      statusText: status === 200 ? "OK" : "Not Found",
       headers: new Headers(),
-    });
+    };
+    vi.mocked(fetch).mockResolvedValueOnce(response);
 
-    const result = await K8s(V1APIGroup).Raw("/api");
+    const result = K8s(V1APIGroup).Raw("/api");
+    if (response.ok) await expect(result).resolves.toBe(mockResp);
+    else await expect(result).rejects.toBe(response);
 
-    expect(result).toEqual(mockResp);
+    if (rejectClose) expect(dispatcher.close).toHaveBeenCalledOnce();
+    else expect(dispatcher.closed).toBe(true);
   });
 
   it("should remove controller fields from the object", () => {

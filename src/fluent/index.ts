@@ -16,6 +16,17 @@ import { Pod, type Service, type ReplicaSet } from "../upstream.js";
 
 type FinalizeOperation = "add" | "remove";
 
+const getLogPods = async (kind: string, object: KubernetesObject, namespace: string) => {
+  if (kind === "Pod") return [object];
+
+  const labels =
+    kind === "Service"
+      ? (object as InstanceType<typeof Service>).spec!.selector
+      : (object as InstanceType<typeof ReplicaSet>).spec!.selector.matchLabels;
+
+  return (await K8s(Pod, { namespace, labels: labels ?? {} }).Get()).items;
+};
+
 /**
  * Kubernetes fluent API inspired by Kubectl. Pass in a model, then call filters and actions on it.
  *
@@ -28,8 +39,18 @@ export function K8s<T extends GenericClass, K extends KubernetesObject = Instanc
   filters: Filters = {},
 ): K8sInit<T, K> {
   const withFilters = {
-    WithField,
-    WithLabel,
+    WithField<P extends Paths<K>>(key: P, value: string) {
+      filters.fields = filters.fields || {};
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-ignore
+      filters.fields[key] = value;
+      return withFilters;
+    },
+    WithLabel(key: string, value = "") {
+      filters.labels = filters.labels || {};
+      filters.labels[key] = value;
+      return withFilters;
+    },
     Get,
     Delete,
     Evict,
@@ -51,28 +72,6 @@ export function K8s<T extends GenericClass, K extends KubernetesObject = Instanc
     }
 
     filters.namespace = namespace;
-    return withFilters;
-  }
-
-  /**
-   * @inheritdoc
-   * @see {@link K8sInit.WithField}
-   */
-  function WithField<P extends Paths<K>>(key: P, value: string) {
-    filters.fields = filters.fields || {};
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    filters.fields[key] = value;
-    return withFilters;
-  }
-
-  /**
-   * @inheritdoc
-   * @see {@link K8sInit.WithLabel}
-   */
-  function WithLabel(key: string, value = "") {
-    filters.labels = filters.labels || {};
-    filters.labels[key] = value;
     return withFilters;
   }
 
@@ -103,17 +102,15 @@ export function K8s<T extends GenericClass, K extends KubernetesObject = Instanc
       payload.kind = matchedKind.kind;
     }
   }
-  async function Logs(name?: string): Promise<string[]>;
+
   /**
    * @inheritdoc
    * @see {@link K8sInit.Logs}
    */
   async function Logs(name?: string): Promise<string[]> {
     const localFilters = { ...filters };
-    let labels: Record<string, string> = {};
-    const { kind } = matchedKind;
     const { namespace } = localFilters;
-    const podList: K[] = [];
+    let podList: KubernetesObject[];
 
     if (name) {
       if (localFilters.name) {
@@ -125,35 +122,13 @@ export function K8s<T extends GenericClass, K extends KubernetesObject = Instanc
     if (!namespace) {
       throw new Error("Namespace must be defined");
     }
-    if (!hasLogs(kind)) {
+    if (!hasLogs(matchedKind.kind)) {
       throw new Error("Kind must be Pod or have a selector");
     }
 
     try {
       const object = await k8sExec<T, K>(model, localFilters, { method: FetchMethods.GET });
-
-      if (kind !== "Pod") {
-        if (kind === "Service") {
-          const svc: InstanceType<typeof Service> = object;
-          labels = svc.spec!.selector ?? {};
-        } else if (
-          kind === "ReplicaSet" ||
-          kind === "Deployment" ||
-          kind === "StatefulSet" ||
-          kind === "DaemonSet"
-        ) {
-          const rs: InstanceType<typeof ReplicaSet> = object;
-          labels = rs.spec!.selector.matchLabels ?? {};
-        }
-
-        const list = await K8s(Pod, { namespace: localFilters.namespace, labels }).Get();
-
-        list.items.forEach(item => {
-          return podList.push(item as unknown as K);
-        });
-      } else {
-        podList.push(object);
-      }
+      podList = await getLogPods(matchedKind.kind, object, namespace);
     } catch {
       throw new Error(`Failed to get logs in KFC Logs function`);
     }
@@ -331,7 +306,9 @@ export function K8s<T extends GenericClass, K extends KubernetesObject = Instanc
   async function Raw(url: string, method: FetchMethods = FetchMethods.GET) {
     const thing = await k8sCfg(method);
     const { opts, serverUrl } = thing;
-    const resp = await fetch<K>(`${serverUrl}${url}`, opts);
+    const resp = await fetch<K>(`${serverUrl}${url}`, opts).finally(() =>
+      opts.dispatcher?.close().catch(() => undefined),
+    );
 
     if (resp.ok) {
       return resp.data;
@@ -340,11 +317,6 @@ export function K8s<T extends GenericClass, K extends KubernetesObject = Instanc
     throw resp;
   }
 
-  async function Finalize(
-    operation: FinalizeOperation,
-    finalizer: string,
-    name?: string,
-  ): Promise<void>;
   /**
    *
    * @param operation - The operation to perform, either "add" or "remove"
@@ -390,7 +362,7 @@ export function K8s<T extends GenericClass, K extends KubernetesObject = Instanc
       { force: true },
     );
   }
-  async function Scale(replicas: number, name?: string): Promise<void>;
+
   /**
    *
    * @param replicas - the number of replicas to scale to
@@ -422,7 +394,7 @@ export function K8s<T extends GenericClass, K extends KubernetesObject = Instanc
       {},
     );
   }
-  async function Proxy(name?: string, port?: string): Promise<string>;
+
   /**
    * @inheritdoc
    * @see {@link K8sInit.Proxy}
