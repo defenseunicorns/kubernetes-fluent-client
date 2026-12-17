@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026-Present The Kubernetes Fluent Client Authors
 
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
@@ -26,6 +26,7 @@ const importTimeoutMs = isCI ? 30_000 : 10_000;
 const compileTimeoutMs = isCI ? 60_000 : 30_000;
 const setupTimeoutMs = isCI ? 300_000 : 120_000;
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
+const conformanceRoot = fileURLToPath(new URL("../../test/package-conformance/", import.meta.url));
 const allowedRootFiles = new Set(["LICENSE", "README.md", "package.json"]);
 const implementationTestFile = /\.(?:test|spec)\.(?:d\.)?[cm]?[jt]sx?(?:\.map)?$/;
 const requiredFiles = [
@@ -39,6 +40,33 @@ const requiredFiles = [
   "dist/test/vitest/setup.d.ts",
 ];
 
+/**
+ * Separates consumer diagnostics from failed tooling or process setup.
+ *
+ * @param error - Rejected subprocess execution.
+ * @param fixture - Committed consumer filename.
+ * @param compiler - Whether this probe invokes TypeScript.
+ * @returns An error retaining fixture diagnostics and the original cause.
+ */
+function fixtureFailure(error: Error, fixture: string, compiler: boolean) {
+  const diagnostics = [
+    "stdout" in error ? String(error.stdout) : "",
+    "stderr" in error ? String(error.stderr) : "",
+  ]
+    .join("\n")
+    .trim();
+  const exited = "code" in error && [1, 2].includes(Number(error.code));
+  const incompatible =
+    exited &&
+    (compiler
+      ? /error TS\d+:/.test(diagnostics)
+      : /Public API runtime incompatibility:|is not a constructor/.test(diagnostics));
+  return new Error(
+    `${incompatible ? "Public API incompatibility" : "Conformance probe/launch failure"} in ${fixture}:\n${diagnostics || error.message}`,
+    { cause: error },
+  );
+}
+
 describe("published package", () => {
   let packageWorkspace: string | undefined;
   let consumerRoot: string;
@@ -46,46 +74,114 @@ describe("published package", () => {
   let packResult: PackResult;
 
   beforeAll(async () => {
-    packageWorkspace = await mkdtemp(join(tmpdir(), "kfc-package-check-"));
-    consumerRoot = join(packageWorkspace, "consumer");
-    const packDestination = join(packageWorkspace, "pack");
-    await mkdir(packDestination);
-    const { stdout } = await run(
-      "npm",
-      ["pack", "--ignore-scripts", "--json", "--pack-destination", packDestination],
-      { cwd: packageRoot, encoding: "utf8", timeout: packTimeoutMs },
-    );
-    [packResult] = JSON.parse(stdout) as PackResult[];
-    tarballPath = join(packDestination, packResult.filename);
+    try {
+      packageWorkspace = await mkdtemp(join(tmpdir(), "kfc-package-check-"));
+      consumerRoot = join(packageWorkspace, "consumer");
+      const packDestination = join(packageWorkspace, "pack");
+      await mkdir(packDestination);
+      const { stdout } = await run(
+        "npm",
+        ["pack", "--ignore-scripts", "--json", "--pack-destination", packDestination],
+        { cwd: packageRoot, encoding: "utf8", timeout: packTimeoutMs },
+      );
+      [packResult] = JSON.parse(stdout) as PackResult[];
+      tarballPath = join(packDestination, packResult.filename);
 
-    await mkdir(consumerRoot);
-    await writeFile(
-      join(consumerRoot, "package.json"),
-      JSON.stringify({ private: true, type: "module" }),
-    );
-    await run(
-      "npm",
-      [
-        "install",
-        "--ignore-scripts",
-        "--package-lock=false",
-        "--prefer-offline",
-        "--no-audit",
-        "--no-fund",
-        tarballPath,
-      ],
-      { cwd: consumerRoot, encoding: "utf8", timeout: installTimeoutMs },
-    );
-    await symlink(
-      join(packageRoot, "node_modules", "vitest"),
-      join(consumerRoot, "node_modules", "vitest"),
-      "dir",
-    );
+      await mkdir(consumerRoot);
+      await writeFile(
+        join(consumerRoot, "package.json"),
+        JSON.stringify({ private: true, type: "module" }),
+      );
+      await run(
+        "npm",
+        [
+          "install",
+          "--ignore-scripts",
+          "--package-lock=false",
+          "--prefer-online",
+          "--no-audit",
+          "--no-fund",
+          tarballPath,
+          // Compare the unreleased candidate with the latest published release.
+          "kfc-baseline@npm:kubernetes-fluent-client@latest",
+        ],
+        { cwd: consumerRoot, encoding: "utf8", timeout: installTimeoutMs },
+      );
+      await symlink(
+        join(packageRoot, "node_modules", "vitest"),
+        join(consumerRoot, "node_modules", "vitest"),
+        "dir",
+      );
+    } catch (error: unknown) {
+      throw new Error("Package conformance setup/registry failure (not API incompatibility)", {
+        cause: error,
+      });
+    }
   }, setupTimeoutMs);
 
   afterAll(async () => {
     if (packageWorkspace) await rm(packageWorkspace, { recursive: true, force: true });
   });
+
+  /**
+   * Runs a consumer check or fixture against the installed tarball.
+   *
+   * @param fixture - Consumer file path relative to the conformance directory.
+   * @param compiler - Whether this probe invokes TypeScript.
+   */
+  async function checkConsumer(fixture: string, compiler = false) {
+    const source = join(consumerRoot, basename(fixture));
+    await copyFile(join(conformanceRoot, fixture), source);
+    const command = compiler ? join(packageRoot, "node_modules", ".bin", "tsc") : "node";
+    const args = compiler
+      ? [
+          "--noEmit",
+          "--strict",
+          "--skipLibCheck",
+          "--target",
+          "ES2022",
+          "--module",
+          "NodeNext",
+          "--moduleResolution",
+          "NodeNext",
+          source,
+        ]
+      : [source];
+    try {
+      await run(command, args, {
+        cwd: consumerRoot,
+        encoding: "utf8",
+        timeout: compiler ? compileTimeoutMs : importTimeoutMs,
+      });
+    } catch (error: unknown) {
+      if (!(error instanceof Error)) throw error;
+      throw fixtureFailure(error, fixture, compiler);
+    }
+  }
+
+  it(
+    "preserves baseline root and models runtime exports and categories",
+    async () => {
+      await checkConsumer("runtime-exports.mjs");
+    },
+    importTimeoutMs + 5_000,
+  );
+
+  it(
+    "constructs representative baseline models through the public API",
+    async () => {
+      await checkConsumer("fixtures/model-constructors.mjs");
+    },
+    importTimeoutMs + 5_000,
+  );
+
+  it.each(["fixtures/cronjob.ts", "fixtures/token-review.ts"])(
+    "compiles baseline consumer fixture %s",
+    async fixture => {
+      await checkConsumer(fixture, true);
+    },
+    compileTimeoutMs + 5_000,
+  );
 
   it("declares Vitest 4 and 5 as an optional peer dependency", () => {
     expect(packageJson.peerDependencies?.vitest).toBe("^4.1.10 || ^5.0.4");
