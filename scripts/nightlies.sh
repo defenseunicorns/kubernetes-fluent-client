@@ -6,6 +6,7 @@
 # Script to build and publish nightly versions of kubernetes-fluent-client.
 
 set -e
+npm install -g npm
 
 LATEST_VERSION=$(npx --yes kubernetes-fluent-client@latest --version 2>/dev/null)
 RAW_NIGHTLY_VERSION=$(npx --yes kubernetes-fluent-client@nightly --version 2>/dev/null || echo "none")

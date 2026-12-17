@@ -24,9 +24,7 @@ Please follow our [Code of Conduct](./CODE_OF_CONDUCT.md) to maintain a respectf
 
 - **Repository**: [https://github.com/defenseunicorns/kubernetes-fluent-client/](https://github.com/defenseunicorns/kubernetes-fluent-client/)
 - **npm package**: [https://www.npmjs.com/package/kubernetes-fluent-client](https://www.npmjs.com/package/kubernetes-fluent-client)
-- **Library runtime**: Node `>=24.0.0`.
-- **Contributor toolchain**: Node 24 LTS is recommended. Use the npm version bundled with Node,
-  matching CI's `actions/setup-node` configuration.
+- **Required Node version**: `>=20.0.0`
 
 ### Setup
 
