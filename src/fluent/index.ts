@@ -331,7 +331,9 @@ export function K8s<T extends GenericClass, K extends KubernetesObject = Instanc
   async function Raw(url: string, method: FetchMethods = FetchMethods.GET) {
     const thing = await k8sCfg(method);
     const { opts, serverUrl } = thing;
-    const resp = await fetch<K>(`${serverUrl}${url}`, opts);
+    const resp = await fetch<K>(`${serverUrl}${url}`, opts).finally(() =>
+      opts.dispatcher?.close().catch(() => undefined),
+    );
 
     if (resp.ok) {
       return resp.data;

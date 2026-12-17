@@ -7,7 +7,7 @@ import { Operation } from "./types.js";
 import { KubernetesObject } from "@kubernetes/client-node";
 import { K8s, removeControllerFields, updateFinalizersOrSkip } from "./index.js";
 import { fetch } from "../fetch.js";
-import { Headers } from "undici";
+import { Agent, Headers } from "undici";
 import { Pod } from "../upstream.js";
 import { k8sCfg, k8sExec } from "./utils.js";
 
@@ -277,11 +277,12 @@ describe("Kube", () => {
   });
 
   it("should create a raw api request", async () => {
+    const dispatcher = new Agent();
     mockedKubeCfg.mockReturnValue(
       new Promise(r =>
         r({
           serverUrl: "https://localhost:8080",
-          opts: {},
+          opts: { dispatcher },
         }),
       ),
     );
@@ -306,6 +307,7 @@ describe("Kube", () => {
     const result = await K8s(V1APIGroup).Raw("/api");
 
     expect(result).toEqual(mockResp);
+    expect(dispatcher.closed).toBe(true);
   });
 
   it("should remove controller fields from the object", () => {

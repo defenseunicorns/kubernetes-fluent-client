@@ -313,6 +313,7 @@ describe("kubeExec Function", () => {
     const result = await k8sExec(Pod, fakeFilters, { method: fakeMethod, payload: fakePayload });
 
     expect(result).toEqual(fakePayload);
+    expect(mockedFetch.mock.calls[0][1]?.dispatcher).toHaveProperty("closed", true);
     expect(mockedFetch).toHaveBeenCalledWith(
       expect.any(URL),
       expect.objectContaining({
@@ -491,6 +492,7 @@ describe("kubeExec Function", () => {
       }),
     );
 
+    expect(mockedFetch.mock.calls[0][1]?.dispatcher).toHaveProperty("closed", true);
     // Verify the fetch was called with the right method
     expect(mockedFetch).toHaveBeenCalledWith(
       expect.any(URL),

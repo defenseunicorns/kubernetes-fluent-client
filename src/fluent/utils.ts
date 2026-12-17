@@ -182,8 +182,7 @@ export async function k8sCfg(method: FetchMethods): K8sConfigPromise {
   const headersMap = symbols
     .map(symbol => Object.getOwnPropertyDescriptor(opts.headers, symbol)?.value)
     .find(value => typeof value === "object" && value !== null) as
-    | Record<string, string[]>
-    | undefined;
+    Record<string, string[]> | undefined;
 
   // Extract the Authorization header
   const extractedHeaders: Record<string, string | undefined> = {
@@ -328,7 +327,10 @@ export async function k8sExec<T extends GenericClass, K>(
     opts.body = JSON.stringify(methodPayload.payload);
   }
 
-  const resp = await fetch<K>(url, opts);
+  // k8sCfg creates a private dispatcher per request. Preserve the API result if cleanup fails.
+  const resp = await fetch<K>(url, opts).finally(() =>
+    opts.dispatcher?.close().catch(() => undefined),
+  );
 
   if (resp.ok) {
     return resp.data;
