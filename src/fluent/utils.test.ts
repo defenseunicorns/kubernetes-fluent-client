@@ -331,6 +331,25 @@ describe("kubeExec Function", () => {
     expect(urlArg.pathname).toContain("/api/v1/namespaces/default/pods/fake");
   });
 
+  it.each([200, 404])("preserves HTTP %i when dispatcher close rejects", async status => {
+    const response = {
+      ok: status === 200,
+      status,
+      statusText: status === 200 ? "OK" : "Not Found",
+      data: status === 200 ? fakePayload : null,
+      headers: new Headers(),
+    };
+    mockedFetch.mockImplementationOnce(async (_, opts) => {
+      vi.spyOn(opts!.dispatcher!, "close").mockRejectedValueOnce(new Error("close failed"));
+      return response;
+    });
+
+    const result = k8sExec(Pod, fakeFilters, { method: fakeMethod });
+    if (response.ok) await expect(result).resolves.toBe(fakePayload);
+    else await expect(result).rejects.toBe(response);
+    expect(mockedFetch.mock.calls[0][1]?.dispatcher?.close).toHaveBeenCalledOnce();
+  });
+
   it("should handle PATCH_STATUS", async () => {
     mockedFetch.mockResolvedValueOnce({
       ok: true,

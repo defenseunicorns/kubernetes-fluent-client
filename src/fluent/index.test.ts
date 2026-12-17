@@ -279,16 +279,18 @@ describe("Kube", () => {
 });
 
 describe("Raw requests and resource helpers", () => {
-  it("should create a raw api request", async () => {
+  it.each([
+    { status: 200, rejectClose: false },
+    { status: 404, rejectClose: false },
+    { status: 200, rejectClose: true },
+    { status: 404, rejectClose: true },
+  ])("Raw HTTP $status with rejectClose=$rejectClose", async ({ status, rejectClose }) => {
     const dispatcher = new Agent();
-    mockedKubeCfg.mockReturnValue(
-      new Promise(r =>
-        r({
-          serverUrl: "https://localhost:8080",
-          opts: { dispatcher },
-        }),
-      ),
-    );
+    if (rejectClose) vi.spyOn(dispatcher, "close").mockRejectedValueOnce(new Error("close failed"));
+    mockedKubeCfg.mockResolvedValueOnce({
+      serverUrl: "https://localhost:8080",
+      opts: { dispatcher },
+    });
     const mockResp = {
       kind: "APIVersions",
       versions: ["v1"],
@@ -299,18 +301,21 @@ describe("Raw requests and resource helpers", () => {
       ],
     };
 
-    vi.mocked(fetch).mockResolvedValue({
-      ok: true,
-      data: mockResp,
-      status: 200,
-      statusText: "OK",
+    const response = {
+      ok: status === 200,
+      data: status === 200 ? mockResp : null,
+      status,
+      statusText: status === 200 ? "OK" : "Not Found",
       headers: new Headers(),
-    });
+    };
+    vi.mocked(fetch).mockResolvedValueOnce(response);
 
-    const result = await K8s(V1APIGroup).Raw("/api");
+    const result = K8s(V1APIGroup).Raw("/api");
+    if (response.ok) await expect(result).resolves.toBe(mockResp);
+    else await expect(result).rejects.toBe(response);
 
-    expect(result).toEqual(mockResp);
-    expect(dispatcher.closed).toBe(true);
+    if (rejectClose) expect(dispatcher.close).toHaveBeenCalledOnce();
+    else expect(dispatcher.closed).toBe(true);
   });
 
   it("should remove controller fields from the object", () => {
