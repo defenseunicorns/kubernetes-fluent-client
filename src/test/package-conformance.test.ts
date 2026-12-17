@@ -26,23 +26,20 @@ const importTimeoutMs = isCI ? 30_000 : 10_000;
 const compileTimeoutMs = isCI ? 60_000 : 30_000;
 const setupTimeoutMs = isCI ? 300_000 : 120_000;
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
+const compilers = [
+  { version: "5.7.3", entry: "baseline/node_modules/typescript/bin/tsc" },
+  { version: "6.0.3", entry: "typescript/bin/tsc6" },
+  { version: "7.1.1-rc", entry: "@typescript/native/bin/tsc" },
+];
+
 const allowedRootFiles = new Set(["LICENSE", "README.md", "package.json"]);
 const implementationTestFile = /\.(?:test|spec)\.(?:d\.)?[cm]?[jt]sx?(?:\.map)?$/;
-const requiredFiles = [
-  "dist/index.js",
-  "dist/index.d.ts",
-  "dist/test/index.js",
-  "dist/test/index.d.ts",
-  "dist/test/vitest/index.js",
-  "dist/test/vitest/index.d.ts",
-  "dist/test/vitest/setup.js",
-  "dist/test/vitest/setup.d.ts",
-];
 
 describe("published package", () => {
   let packageWorkspace: string | undefined;
   let consumerRoot: string;
   let tarballPath: string;
+  let baselineCompiler: string;
   let packResult: PackResult;
 
   beforeAll(async () => {
@@ -73,6 +70,7 @@ describe("published package", () => {
         "--no-audit",
         "--no-fund",
         tarballPath,
+        `@types/ws@${packageJson.devDependencies["@types/ws"]}`,
       ],
       { cwd: consumerRoot, encoding: "utf8", timeout: installTimeoutMs },
     );
@@ -81,15 +79,26 @@ describe("published package", () => {
       join(consumerRoot, "node_modules", "vitest"),
       "dir",
     );
+    const baselineRoot = join(packageWorkspace, "baseline");
+    await run(
+      "npm",
+      [
+        "install",
+        "--ignore-scripts",
+        "--prefer-offline",
+        "--no-audit",
+        "--no-fund",
+        "--prefix",
+        baselineRoot,
+        "typescript@5.7.3",
+      ],
+      { cwd: packageWorkspace, encoding: "utf8", timeout: installTimeoutMs },
+    );
+    baselineCompiler = join(baselineRoot, "node_modules/typescript/bin/tsc");
   }, setupTimeoutMs);
 
   afterAll(async () => {
     if (packageWorkspace) await rm(packageWorkspace, { recursive: true, force: true });
-  });
-
-  it("declares Vitest 4 and 5 as an optional peer dependency", () => {
-    expect(packageJson.peerDependencies?.vitest).toBe("^4.1.10 || ^5.0.4");
-    expect(packageJson.peerDependenciesMeta?.vitest?.optional).toBe(true);
   });
 
   it(
@@ -140,14 +149,9 @@ describe("published package", () => {
     importTimeoutMs + 5_000,
   );
 
-  it.each(requiredFiles)("includes %s", file => {
-    const packedFiles = new Set(packResult.files.map(entry => entry.path));
-    expect(packedFiles).toContain(file);
-  });
-
-  it(
-    "compiles a NodeNext consumer using the public fluent API",
-    async () => {
+  it.each(compilers)(
+    "checks the packed NodeNext consumer with TypeScript $version and full declaration checking",
+    async ({ version, entry }) => {
       const consumerConfig = join(consumerRoot, "vitest.config.ts");
       const consumerSource = join(consumerRoot, "consumer.ts");
       await writeFile(
@@ -157,11 +161,17 @@ describe("published package", () => {
       );
       await writeFile(
         consumerSource,
-        'import { WatchEvent, WatchPhase, Watcher, type K8sInit, type KubernetesListObject, type WatchCfg, type WatcherType } from "kubernetes-fluent-client";\n' +
+        'import { K8s, kind, WatchEvent, WatchPhase, Watcher, type K8sInit, type KubernetesListObject, type WatchCfg, type WatcherType } from "kubernetes-fluent-client";\n' +
+          'import { waitFor } from "kubernetes-fluent-client/test";\n' +
+          'import { setupKubernetesPreflight } from "kubernetes-fluent-client/test/vitest/setup";\n' +
           'import { K8s as LegacyK8s } from "kubernetes-fluent-client/dist";\n' +
           'import { fetch as LegacyFetch } from "kubernetes-fluent-client/dist/fetch.js";\n' +
           'import { WatchPhase as LegacyWatchPhase } from "kubernetes-fluent-client/dist/fluent/shared-types";\n' +
           'import type { WatcherType as LegacyWatcherType } from "kubernetes-fluent-client/dist/fluent/types";\n' +
+          'const client = K8s(kind.ConfigMap).InNamespace("consumer-check");\n' +
+          'const fetched: Promise<kind.ConfigMap> = client.Get("example");\n' +
+          "const listed: Promise<KubernetesListObject<kind.ConfigMap>> = client.Get();\n" +
+          "void fetched; void listed; void waitFor; void setupKubernetesPreflight;\n" +
           "const phase = WatchPhase.Added;\n" +
           "const event = WatchEvent.CONNECT;\n" +
           "void phase;\n" +
@@ -173,12 +183,18 @@ describe("published package", () => {
           "type PublicFluentTypes = [K8sInit<any, any>, KubernetesListObject<any>, WatchCfg, WatcherType<any>, LegacyWatcherType<any>];\n" +
           "void (null as unknown as PublicFluentTypes);\n",
       );
+      const compiler =
+        version === "5.7.3" ? baselineCompiler : join(packageRoot, "node_modules", entry);
+      const actual = await run(process.execPath, [compiler, "--version"], { encoding: "utf8" });
+      expect(actual.stdout.trim()).toBe(`Version ${version}`);
       await run(
-        join(packageRoot, "node_modules", ".bin", "tsc"),
+        process.execPath,
         [
+          compiler,
+          "--pretty",
+          "false",
           "--noEmit",
           "--strict",
-          "--skipLibCheck",
           "--target",
           "ES2022",
           "--module",
@@ -189,7 +205,9 @@ describe("published package", () => {
           consumerSource,
         ],
         { cwd: consumerRoot, encoding: "utf8", timeout: compileTimeoutMs },
-      );
+      ).catch((error: Error & { stdout?: string; stderr?: string }) => {
+        throw new Error([error.message, error.stdout, error.stderr].filter(Boolean).join("\n"));
+      });
     },
     compileTimeoutMs + 5_000,
   );

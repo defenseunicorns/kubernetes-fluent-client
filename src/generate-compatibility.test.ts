@@ -2,7 +2,12 @@
 // SPDX-FileCopyrightText: 2026-Present The Kubernetes Fluent Client Authors
 
 import { describe, expect, it } from "vitest";
-import ts from "typescript";
+import { execFile } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { TypeScriptTargetLanguage } from "quicktype-core";
 import { generateTypes, prepareInputData } from "./generate.js";
 
@@ -90,27 +95,29 @@ describe("TypeScript array compatibility", () => {
     expect(output).toContain("nested?: Array<string[]>;");
     expect(output).toMatch(/mixed\?:\s+Array<number \| string>;/);
 
-    const fileName = "/kfc-array-consumer.ts";
     const source = `${output}
       const values: string[] = ["a"];
       const nested: string[][] = [["a", "b"]];
       const mixed: (string | number)[] = ["a", 1];
       const app: WebApp = { values, nested, mixed };
     `;
-    const options: ts.CompilerOptions = {
-      noEmit: true,
-      strict: true,
-      types: [],
-      target: ts.ScriptTarget.ES2022,
-    };
-    const host = ts.createCompilerHost(options);
-    const getSourceFile = host.getSourceFile.bind(host);
-    host.getSourceFile = (file, languageVersion, onError, shouldCreateNewSourceFile) =>
-      file === fileName
-        ? ts.createSourceFile(file, source, languageVersion, true)
-        : getSourceFile(file, languageVersion, onError, shouldCreateNewSourceFile);
-
-    const program = ts.createProgram([fileName], options, host);
-    expect(ts.getPreEmitDiagnostics(program).map(diagnostic => diagnostic.messageText)).toEqual([]);
+    const workspace = await mkdtemp(join(tmpdir(), "kfc-array-consumer-"));
+    try {
+      await writeFile(join(workspace, "consumer.ts"), source);
+      await writeFile(
+        join(workspace, "tsconfig.json"),
+        JSON.stringify({
+          compilerOptions: { noEmit: true, strict: true, types: [], target: "ES2022" },
+          files: ["consumer.ts"],
+        }),
+      );
+      await promisify(execFile)(
+        process.execPath,
+        [fileURLToPath(new URL("../node_modules/@typescript/native/bin/tsc", import.meta.url))],
+        { cwd: workspace, timeout: 8_000 },
+      );
+    } finally {
+      await rm(workspace, { recursive: true, force: true });
+    }
   }, 10_000);
 });

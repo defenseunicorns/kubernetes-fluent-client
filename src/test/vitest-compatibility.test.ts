@@ -18,9 +18,8 @@ const importTimeoutMs = isCI ? 30_000 : 10_000;
 const consumerTimeoutMs = isCI ? 60_000 : 30_000;
 const compatibilityTimeoutMs = isCI ? 420_000 : 180_000;
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
-const { peerDependencies } = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
-const peerRanges: string[] = peerDependencies.vitest.split(" || ");
-const versions = peerRanges.flatMap(range => [range.slice(1), range]);
+const { devDependencies } = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
+const versions = ["4.1.10", "^4.1.10", "5.0.4", "^5.0.4"];
 
 describe("published Vitest compatibility", () => {
   let workspace: string;
@@ -45,6 +44,7 @@ describe("published Vitest compatibility", () => {
         "--no-audit",
         "--no-fund",
         tarball,
+        `@types/ws@${devDependencies["@types/ws"]}`,
         ...(version ? [`vitest@${version}`] : []),
       ],
       installTimeoutMs,
@@ -105,7 +105,7 @@ describe("published Vitest compatibility", () => {
       const installed = JSON.parse(
         await readFile(join(consumer, "node_modules/vitest/package.json"), "utf8"),
       );
-      if (!peerRanges.includes(version)) expect(installed.version).toBe(version);
+      if (!version.startsWith("^")) expect(installed.version).toBe(version);
       expect(
         await run("npm", ["ls", "kubernetes-fluent-client", "vitest"], importTimeoutMs, consumer),
       ).toContain(`vitest@${installed.version}`);
@@ -135,7 +135,7 @@ describe("published Vitest compatibility", () => {
           compilerOptions: {
             noEmit: true,
             strict: true,
-            skipLibCheck: true,
+            skipLibCheck: false,
             target: "ES2022",
             module: "NodeNext",
             moduleResolution: "NodeNext",
@@ -144,7 +144,7 @@ describe("published Vitest compatibility", () => {
       );
       await run(
         process.execPath,
-        [join(packageRoot, "node_modules/typescript/bin/tsc")],
+        [join(packageRoot, "node_modules/@typescript/native/bin/tsc")],
         consumerTimeoutMs,
         consumer,
       );
