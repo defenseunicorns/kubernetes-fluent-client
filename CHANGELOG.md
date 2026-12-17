@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.12.9](https://github.com/defenseunicorns/kubernetes-fluent-client/compare/v3.12.8...v3.12.9) (2026-12-17)
+
+
+### Bug Fixes
+
+* close single-use dispatchers after Kubernetes API requests ([#1401](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1401)) ([1070e7b](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/1070e7bc48f8963c370c94654097c82c2473704c))
+
+
+### Chores
+
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 in the vitest group across 1 directory ([#1381](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1381)) ([3196c28](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/3196c285ddbfa8f97799704764595bf98dc12707))
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 in the actions-minor-patch group ([#1384](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1384)) ([3de5aab](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/3de5aabcc5cfd77adbb1b7d3e5232580b86de83e))
+* **deps:** bump the actions-minor-patch group across 1 directory with 2 updates ([#1390](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1390)) ([840d3fa](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/840d3fa600c8e9d301e92e9889ce703f39c456bb))
+* **deps:** bump the production-dependencies group across 1 directory with 3 updates ([#1389](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1389)) ([c4257af](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/c4257af4826b21ddaf1cd590b2ce9a6478675703))
+* **deps:** bump undici from 8.13.1 to 8.14.0 in the production-dependencies group ([#1382](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1382)) ([9381831](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/9381831c56e2bd99fa44d539d095335f3b471fe5))
+* enforce package.json conventions with npm-package-json-lint ([#1380](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1380)) ([9c6aaa3](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/9c6aaa33e4290392e8ba960c80064da36646ace3))
+* **lint:** replace archived shared ESLint config ([#1392](https://github.com/defenseunicorns/kubernetes-fluent-client/issues/1392)) ([05232a0](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/05232a0b30d943f051ac2d411dd82fe8ea41afa3))
+* require Node 24 and use bundled npm excluded from release ([d1d7178](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/d1d7178aa4f60cdd845860fdea54063979d6a2fa))
+* require Node 24 and use bundled npm excluded from release ([472febe](https://github.com/defenseunicorns/kubernetes-fluent-client/commit/472febefa2230871df0333f098baae05fcd25db2))
+
 ## [3.12.8](https://github.com/defenseunicorns/kubernetes-fluent-client/compare/v3.12.7...v3.12.8) (2026-12-02)
 
 
